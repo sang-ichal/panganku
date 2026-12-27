@@ -1,0 +1,33 @@
+# Dependencies
+node_modules/
+frontend/.next/
+frontend/out/
+frontend/build/
+frontend/.env.local
+frontend/.env.*.local
+
+# Python
+backend/__pycache__/
+**/__pycache__/
+*.py[cod]
+*$py.class
+backend/.venv/
+backend/venv/
+backend/.pytest_cache/
+backend/*.db
+backend/*.sqlite3
+backend/.env
+backend/.env.local
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.log
+
+# Build & Coverage
+coverage/
+frontend/coverage/
+backend/htmlcov/
+dist/
