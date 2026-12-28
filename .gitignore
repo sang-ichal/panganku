@@ -37,6 +37,7 @@ frontend/android/.gradle/
 frontend/android/app/build/
 frontend/android/build/
 frontend/android/local.properties
+frontend/android/app/src/main/assets/public/
 *.apk
 *.aab
 panganku-frontend-hostinger.zip
