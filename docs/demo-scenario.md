@@ -1,4 +1,4 @@
-# Skenario Demo Juri — AGRONOVA V2
+# Skenario Demo Juri — PANGANKU
 
 Skenario ini dirancang **deterministik** agar dewan juri dapat mencoba alur lengkap dalam 3–5 menit tanpa perlu mendaftar akun baru.
 
@@ -6,8 +6,8 @@ Skenario ini dirancang **deterministik** agar dewan juri dapat mencoba alur leng
 
 | Peran | Email | Password | Tombol Cepat |
 |---|---|---|---|
-| **Petani Demo** | `demo.petani@agronova.id` | `DemoPetani2026!` | **Mulai Demo Petani** |
-| **Pembeli Demo** | `demo.pembeli@agronova.id` | `DemoPembeli2026!` | **Mulai Demo Pembeli** |
+| **Petani Demo** | `demo.petani@panganku.id` | `DemoPetani2026!` | **Mulai Demo Petani** |
+| **Pembeli Demo** | `demo.pembeli@panganku.id` | `DemoPembeli2026!` | **Mulai Demo Pembeli** |
 
 > Reset dataset demo kapan saja melalui **Pengaturan → Reset Data Demo** atau `POST /api/v1/demo/reset`.
 

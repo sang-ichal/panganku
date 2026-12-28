@@ -160,7 +160,7 @@ def run_agent_chat(
     project_id: Optional[str] = None,
     purchase_order_id: Optional[str] = None,
 ) -> dict[str, Any]:
-    """Execute the full multi-step AGRONOVA AI orchestration pipeline."""
+    """Execute the full multi-step PANGANKU AI orchestration pipeline."""
     title = message[:60] + ("..." if len(message) > 60 else "")
     conv = get_or_create_conversation(
         db,

@@ -1,4 +1,4 @@
-"""Domain constants, Indonesian commodities, and labels for AGRONOVA V2."""
+"""Domain constants, Indonesian commodities, and labels for PANGANKU."""
 
 ROLE_FARMER = "FARMER"
 ROLE_BUYER = "BUYER"
@@ -97,7 +97,7 @@ PO_ALLOWED_TRANSITIONS = {
     "CANCELLED": set(),
 }
 
-DEMO_FARMER_EMAIL = "demo.petani@agronova.id"
+DEMO_FARMER_EMAIL = "demo.petani@panganku.id"
 DEMO_FARMER_PASSWORD = "DemoPetani2026!"
-DEMO_BUYER_EMAIL = "demo.pembeli@agronova.id"
+DEMO_BUYER_EMAIL = "demo.pembeli@panganku.id"
 DEMO_BUYER_PASSWORD = "DemoPembeli2026!"

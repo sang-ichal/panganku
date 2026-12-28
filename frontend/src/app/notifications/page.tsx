@@ -98,7 +98,13 @@ export default function NotificationsPage() {
                           </Button>
                         )}
                         {n.link_url && (
-                          <Link href={n.link_url}>
+                          <Link
+                            href={
+                              /^\/cultivation\/(?!detail\b)([^/?#]+)$/.test(n.link_url)
+                                ? `/cultivation/detail?id=${n.link_url.replace(/^\/cultivation\//, "")}`
+                                : n.link_url
+                            }
+                          >
                             <Button variant="outline" size="sm">Buka</Button>
                           </Link>
                         )}

@@ -100,7 +100,7 @@ export default function LoginPage() {
                       {demoLoading === "FARMER" ? "Memuat Petani..." : "Mulai Demo Petani"}
                     </div>
                     <div className="text-[11px] opacity-80">
-                      Budi Santoso • demo.petani@agronova.id
+                      Budi Santoso • demo.petani@panganku.id
                     </div>
                   </div>
                 </div>
@@ -119,7 +119,7 @@ export default function LoginPage() {
                       {demoLoading === "BUYER" ? "Memuat Pembeli..." : "Mulai Demo Pembeli"}
                     </div>
                     <div className="text-[11px] text-white/70">
-                      PT Segar Nusantara • demo.pembeli@agronova.id
+                      PT Segar Nusantara • demo.pembeli@panganku.id
                     </div>
                   </div>
                 </div>

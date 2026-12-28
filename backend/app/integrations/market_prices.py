@@ -27,7 +27,7 @@ def refresh_live_market_prices(db: Session) -> list[dict[str, Any]]:
         return []
 
     try:
-        with httpx.Client(timeout=8.0, headers={"User-Agent": "AGRONOVA-V2/1.0"}) as client:
+        with httpx.Client(timeout=8.0, headers={"User-Agent": "PANGANKU-V2/1.0"}) as client:
             response = client.get(endpoint)
             response.raise_for_status()
             payload = response.json()

@@ -15,9 +15,9 @@ class Settings(BaseSettings):
     APP_DEBUG: bool = True
     API_V1_PREFIX: str = "/api/v1"
 
-    DATABASE_URL: str = "sqlite:///./agronova_dev.db"
+    DATABASE_URL: str = "sqlite:///./panganku_dev.db"
 
-    JWT_SECRET_KEY: str = "agronova-dev-secret-key-change-in-production-2026"
+    JWT_SECRET_KEY: str = "panganku-dev-secret-key-change-in-production-2026"
     JWT_ALGORITHM: str = "HS256"
     JWT_EXPIRE_MINUTES: int = 60 * 24 * 7
 

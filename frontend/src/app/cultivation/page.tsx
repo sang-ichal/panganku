@@ -205,7 +205,7 @@ export default function CultivationPage() {
                           {formatRupiah(p.estimated_profit)}
                         </span>
                       </div>
-                      <Link href={`/cultivation/${p.id}`}>
+                      <Link href={`/cultivation/detail?id=${p.id}`}>
                         <Button variant="outline" size="sm">
                           Detail <ArrowRight className="w-3.5 h-3.5" />
                         </Button>

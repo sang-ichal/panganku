@@ -1,0 +1,12 @@
+{
+  "appId": "id.educato.panganku",
+  "appName": "PANGANKU",
+  "webDir": "out",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "backgroundColor": "#F6F8F5",
+    "allowMixedContent": false
+  }
+}

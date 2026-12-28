@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useParams } from "next/navigation";
-import { useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
@@ -36,8 +36,25 @@ import {
 } from "@/lib/utils";
 
 export default function CultivationDetailPage() {
-  const params = useParams<{ id: string }>();
-  const projectId = params.id;
+  return (
+    <Suspense
+      fallback={
+        <AppShell title="Detail Proyek Budidaya">
+          <div className="space-y-4">
+            <Skeleton className="h-32" />
+            <Skeleton className="h-64" />
+          </div>
+        </AppShell>
+      }
+    >
+      <CultivationDetailContent />
+    </Suspense>
+  );
+}
+
+function CultivationDetailContent() {
+  const searchParams = useSearchParams();
+  const projectId = searchParams.get("id") || "";
   const qc = useQueryClient();
 
   const [openMonitor, setOpenMonitor] = useState(false);
@@ -130,6 +147,23 @@ export default function CultivationDetailPage() {
     },
     onError: (err: any) => toast.error(err?.message || "Gagal memperbarui prosedur penanganan."),
   });
+
+  if (!projectId) {
+    return (
+      <AppShell title="Detail Proyek Budidaya">
+        <Card className="p-6 space-y-3">
+          <p className="text-sm text-[#5d6b5e]">
+            ID proyek budidaya tidak ditemukan pada alamat halaman.
+          </p>
+          <Link href="/cultivation">
+            <Button variant="outline" size="sm">
+              <ArrowLeft className="w-4 h-4" /> Kembali ke Daftar Budidaya
+            </Button>
+          </Link>
+        </Card>
+      </AppShell>
+    );
+  }
 
   if (isLoading || !project) {
     return (

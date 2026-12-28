@@ -40,7 +40,7 @@
 
 ### Backend (`backend/.env`)
 Salin dari [`backend/.env.example`](backend/.env.example):
-- `DATABASE_URL` — Default `sqlite:///./agronova_dev.db`, produksi `postgresql+psycopg://...` (Supabase PostgreSQL).
+- `DATABASE_URL` — Default `sqlite:///./panganku_dev.db`, produksi `postgresql+psycopg://...` (Supabase PostgreSQL).
 - `JWT_SECRET_KEY` — Kunci rahasia tanda tangan JWT HS256.
 - `CORS_ORIGINS` — Asal URL frontend yang diizinkan (default `http://localhost:3000`).
 - `GEMINI_API_KEY` — *(Opsional)* Jika diisi, PANGANKU AI mengaktifkan sintesis Gemini API.
@@ -116,8 +116,8 @@ curl -X POST http://localhost:8000/api/v1/agent/chat \
 
 | Peran | Email | Password | Akses Cepat |
 |---|---|---|---|
-| **Petani Demo** (`Budi Santoso`) | `demo.petani@agronova.id` | `DemoPetani2026!` | Klik **Mulai Demo Petani** |
-| **Pembeli Demo** (`PT Segar Nusantara`) | `demo.pembeli@agronova.id` | `DemoPembeli2026!` | Klik **Mulai Demo Pembeli** |
+| **Petani Demo** (`Budi Santoso`) | `demo.petani@panganku.id` | `DemoPetani2026!` | Klik **Mulai Demo Petani** |
+| **Pembeli Demo** (`PT Segar Nusantara`) | `demo.pembeli@panganku.id` | `DemoPembeli2026!` | Klik **Mulai Demo Pembeli** |
 
 Reset dataset demo kapan saja melalui **Pengaturan → Reset Data Demo** atau `POST /api/v1/demo/reset`.
 

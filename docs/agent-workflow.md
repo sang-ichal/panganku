@@ -1,6 +1,6 @@
-# Alur Kerja Agen AI — AGRONOVA AI
+# Alur Kerja Agen AI — PANGANKU AI
 
-AGRONOVA AI bukan sekadar *chatbot* berbasis teks. Agen dirancang sebagai **Business Intelligence & Execution Agent** dengan eksekusi alat nyata (*tool calling*), dekomposisi tugas multi-langkah, dan gerbang persetujuan manusia (*Human-in-the-Loop*) yang ditegakkan di backend.
+PANGANKU AI bukan sekadar *chatbot* berbasis teks. Agen dirancang sebagai **Business Intelligence & Execution Agent** dengan eksekusi alat nyata (*tool calling*), dekomposisi tugas multi-langkah, dan gerbang persetujuan manusia (*Human-in-the-Loop*) yang ditegakkan di backend.
 
 ## 1. Pola Orkestrasi 12 Tahap
 

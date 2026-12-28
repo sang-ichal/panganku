@@ -31,3 +31,12 @@ coverage/
 frontend/coverage/
 backend/htmlcov/
 dist/
+
+# Android / Capacitor build artifacts
+frontend/android/.gradle/
+frontend/android/app/build/
+frontend/android/build/
+frontend/android/local.properties
+*.apk
+*.aab
+panganku-frontend-hostinger.zip

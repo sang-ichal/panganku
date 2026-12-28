@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">PANGANKU</string>
+    <string name="title_activity_main">PANGANKU</string>
+    <string name="package_name">id.educato.panganku</string>
+    <string name="custom_url_scheme">id.educato.panganku</string>
+</resources>

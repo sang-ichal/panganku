@@ -1,4 +1,4 @@
-# Dokumentasi REST API — AGRONOVA V2
+# Dokumentasi REST API — PANGANKU
 
 Base URL lokal: `http://localhost:8000/api/v1`
 Dokumentasi interaktif otomatis (OpenAPI / Swagger): `http://localhost:8000/docs`
@@ -85,7 +85,7 @@ Authorization: Bearer <JWT_TOKEN>
 | PATCH | `/notifications/{id}/read` | Tandai notifikasi dibaca |
 | POST | `/notifications/read-all` | Tandai semua dibaca |
 
-## 9. AGRONOVA AI Agent & Human-in-the-Loop
+## 9. PANGANKU AI Agent & Human-in-the-Loop
 | Method | Endpoint | Deskripsi |
 |---|---|---|
 | GET | `/agent/conversations` | Daftar riwayat percakapan |

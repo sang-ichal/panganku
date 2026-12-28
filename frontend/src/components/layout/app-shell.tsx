@@ -222,9 +222,9 @@ export function AppShell({
       </aside>
 
       {/* Main Content Area */}
-      <div className="flex-1 flex flex-col min-w-0 pb-20 lg:pb-0">
+      <div className="flex-1 flex flex-col min-w-0 pb-[calc(5.25rem+env(safe-area-inset-bottom))] lg:pb-0">
         {/* Frosted Glass Top Bar */}
-        <header className="sticky top-0 z-30 bg-white/65 backdrop-blur-xl border-b border-white/70 shadow-sm px-4 lg:px-8 py-3.5 flex items-center justify-between gap-4">
+        <header className="sticky top-0 z-30 bg-white/65 backdrop-blur-xl border-b border-white/70 shadow-sm px-4 lg:px-8 pt-[calc(0.875rem+env(safe-area-inset-top))] pb-3.5 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
             <Link href="/dashboard" className="lg:hidden shrink-0">
               <Image src="/panganku-mark.svg" alt="PANGANKU" width={32} height={32} className="rounded-lg" />
@@ -270,7 +270,7 @@ export function AppShell({
       </div>
 
       {/* Mobile Frosted Bottom Navigation */}
-      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/80 backdrop-blur-xl border-t border-white/80 px-2 py-1.5 flex justify-around shadow-lg">
+      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/80 backdrop-blur-xl border-t border-white/80 px-2 pt-1.5 pb-[calc(0.375rem+env(safe-area-inset-bottom))] flex justify-around shadow-lg">
         {mobileItems.map((item) => {
           const Icon = item.icon;
           const active = pathname === item.href || (item.href !== "/dashboard" && pathname.startsWith(item.href));

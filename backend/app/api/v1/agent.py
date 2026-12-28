@@ -40,7 +40,7 @@ def get_agent_tools():
     tools = list_tool_schemas()
     return {
         "engine_mode": settings.ai_engine_mode,
-        "model": settings.GEMINI_MODEL if settings.ai_engine_mode == "gemini" else "AGRONOVA Deterministic Multi-Step Orchestrator",
+        "model": settings.GEMINI_MODEL if settings.ai_engine_mode == "gemini" else "PANGANKU Deterministic Multi-Step Orchestrator",
         "count": len(tools),
         "tools": tools,
     }

@@ -1,18 +1,18 @@
-# Arsitektur Sistem — AGRONOVA V2
+# Arsitektur Sistem — PANGANKU
 
 > **Growing with Data, Harvesting with Certainty.**
 > Platform Manajemen Bisnis Pertanian & Pasar Berbasis Agen AI (*Human-AI Collaboration*)
 
 ## 1. Gambaran Umum
 
-AGRONOVA V2 menggunakan arsitektur **monorepo terpisah** antara `frontend/` (Next.js App Router + TypeScript) dan `backend/` (FastAPI + SQLAlchemy + PostgreSQL). Seluruh logika bisnis, kalkulasi finansial deterministik, validasi status *Purchase Order* (PO), eksekusi alat (*tool calling*) Agen AI, dan otorisasi *Human-in-the-Loop* dijalankan di server (*backend*).
+PANGANKU menggunakan arsitektur **monorepo terpisah** antara `frontend/` (Next.js App Router + TypeScript) dan `backend/` (FastAPI + SQLAlchemy + PostgreSQL). Seluruh logika bisnis, kalkulasi finansial deterministik, validasi status *Purchase Order* (PO), eksekusi alat (*tool calling*) Agen AI, dan otorisasi *Human-in-the-Loop* dijalankan di server (*backend*).
 
 ```mermaid
 flowchart LR
     subgraph Client["Frontend (Next.js + React + TS)"]
         UI["UI Premium Agritech\n(Tailwind + Recharts)"]
         TQ["TanStack Query\n+ Zustand"]
-        AA["Workspace AGRONOVA AI\n(Activity & Approval UI)"]
+        AA["Workspace PANGANKU AI\n(Activity & Approval UI)"]
     end
 
     subgraph Server["Backend (FastAPI + Python 3.12)"]
@@ -39,7 +39,7 @@ flowchart LR
     SVC --> ADP --> EXT
 ```
 
-## 2. Alur Bisnis Inti AGRONOVA (Selaras Flowchart Tim)
+## 2. Alur Bisnis Inti PANGANKU (Selaras Flowchart Tim)
 
 ```mermaid
 flowchart TD

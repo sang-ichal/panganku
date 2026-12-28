@@ -261,7 +261,7 @@ def create_delivery(
         courier_provider=payload.courier_provider,
         courier_name="Dedi Kurniawan",
         courier_phone="0812-3456-7890",
-        tracking_code=payload.tracking_code or f"AGR-{payload.dispatch_date.strftime('%Y%m%d')}-01",
+        tracking_code=payload.tracking_code or f"PGK-{payload.dispatch_date.strftime('%Y%m%d')}-01",
         dispatch_date=payload.dispatch_date,
         estimated_arrival=payload.estimated_arrival or estimated_arrival_at.date(),
         estimated_arrival_at=estimated_arrival_at,

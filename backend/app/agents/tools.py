@@ -1,4 +1,4 @@
-"""24 real schema-validated backend tools for AGRONOVA AI Agent."""
+"""24 real schema-validated backend tools for PANGANKU AI Agent."""
 from datetime import date, timedelta
 from typing import Any, Callable, Optional
 from sqlalchemy.orm import Session
@@ -203,7 +203,7 @@ def tool_create_monitoring_record(
     project_id: Optional[str] = None,
     plant_condition: str = "NEEDS_ATTENTION",
     growth_stage: str = "Pembungaan",
-    notes: str = "Laporan dibuat melalui AGRONOVA AI",
+    notes: str = "Laporan dibuat melalui PANGANKU AI",
     pest_or_disease: Optional[str] = None,
 ) -> dict[str, Any]:
     proj = _get_accessible_project(db, user, project_id)
@@ -262,7 +262,7 @@ def tool_update_harvest_estimate(
     user: User,
     project_id: Optional[str] = None,
     estimated_yield_kg: Optional[float] = None,
-    reason: str = "Penyesuaian estimasi oleh AGRONOVA AI",
+    reason: str = "Penyesuaian estimasi oleh PANGANKU AI",
 ) -> dict[str, Any]:
     proj = _get_accessible_project(db, user, project_id)
     if not proj:
@@ -509,7 +509,7 @@ def tool_generate_financial_report(db: Session, user: User, project_id: Optional
         profit_margin_pct=fin["profit_margin_pct"],
         break_even_price=fin["break_even_price"],
         harvest_quantity_kg=fin["expected_yield_kg"],
-        summary_json={"generated_by": "AGRONOVA_AI", "project_name": proj.name},
+        summary_json={"generated_by": "PANGANKU_AI", "project_name": proj.name},
     )
     db.add(snap)
     db.flush()

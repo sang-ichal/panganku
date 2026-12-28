@@ -1,4 +1,4 @@
-# Database ERD — AGRONOVA V2
+# Database ERD — PANGANKU
 
 Basis data relasional PostgreSQL (kompatibel penuh dengan Supabase PostgreSQL dan SQLite untuk pengembangan lokal cepat) terdiri dari **23 tabel ternormalisasi** menggunakan UUID string primary key dan timestamp UTC.
 
@@ -51,7 +51,7 @@ erDiagram
 | 16 | `delivery_records` | Pengiriman ke pembeli (GoSend / ekspedisi instan / kurir) |
 | 17 | `financial_reports` | Snapshot laporan keuangan proyek/periode |
 | 18 | `notifications` | Notifikasi pengguna (info, sukses, peringatan, risiko) |
-| 19 | `agent_conversations` | Sesi percakapan AGRONOVA AI terikat konteks proyek/PO |
+| 19 | `agent_conversations` | Sesi percakapan PANGANKU AI terikat konteks proyek/PO |
 | 20 | `agent_messages` | Pesan pengguna, jawaban AI, dan JSON kartu analisis terstruktur |
 | 21 | `agent_execution_logs` | Log eksekusi alat AI nyata (input, output, durasi, status) |
 | 22 | `approval_requests` | Antrean *Human-in-the-Loop* dengan verifikasi pasca-eksekusi |

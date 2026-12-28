@@ -367,7 +367,7 @@ function FarmerDashboard({ data }: { data: any }) {
               return (
                 <Link
                   key={p.id}
-                  href={`/cultivation/${p.id}`}
+                  href={`/cultivation/detail?id=${p.id}`}
                   className="block p-3.5 rounded-xl border border-[#e6ebe4] hover:border-agro/50 transition"
                 >
                   <div className="flex items-start justify-between gap-2">

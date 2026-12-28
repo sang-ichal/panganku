@@ -24,6 +24,19 @@ export function Providers({ children }: { children: React.ReactNode }) {
     hydrate();
   }, [hydrate]);
 
+  useEffect(() => {
+    if (typeof window === "undefined" || !("serviceWorker" in navigator)) return;
+    const isCapacitorNative = Boolean(
+      (window as any).Capacitor?.isNativePlatform?.()
+    );
+    if (isCapacitorNative) return;
+    if (window.location.protocol === "https:" || window.location.hostname === "localhost") {
+      navigator.serviceWorker.register("/sw.js").catch(() => {
+        // ignore SW registration errors in private/restricted modes
+      });
+    }
+  }, []);
+
   return (
     <QueryClientProvider client={queryClient}>
       {children}

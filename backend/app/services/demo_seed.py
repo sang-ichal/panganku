@@ -70,7 +70,7 @@ def seed_market_prices(db: Session, reset_sample: bool = False) -> None:
                 location=location,
                 price_per_kg=price,
                 trend_pct=trend,
-                source="Referensi Pasar Demo AGRONOVA (Data Contoh)",
+                source="Referensi Pasar Demo PANGANKU (Data Contoh)",
                 data_type=dtype,
                 recorded_at=now,
             )
@@ -86,7 +86,7 @@ def seed_market_prices(db: Session, reset_sample: bool = False) -> None:
                 location="Pasar Induk Kramat Jati, Jakarta",
                 price_per_kg=price,
                 trend_pct=2.1,
-                source="Histori Simulasi Pasar AGRONOVA (Data Contoh)",
+                source="Histori Simulasi Pasar PANGANKU (Data Contoh)",
                 data_type="HISTORICAL",
                 recorded_at=now - timedelta(weeks=weeks_ago),
             )
@@ -96,6 +96,20 @@ def seed_market_prices(db: Session, reset_sample: bool = False) -> None:
 
 def seed_demo_data(db: Session, force_reset: bool = False) -> dict:
     """Create or deterministically reset the isolated competition demo dataset."""
+    # Safely migrate legacy demo branding in existing databases without duplicating PO numbers
+    if not force_reset:
+        legacy_farmer = db.query(User).filter(User.email == "demo.petani@agronova.id").first()
+        if legacy_farmer and not db.query(User).filter(User.email == DEMO_FARMER_EMAIL).first():
+            legacy_farmer.email = DEMO_FARMER_EMAIL
+        legacy_buyer = db.query(User).filter(User.email == "demo.pembeli@agronova.id").first()
+        if legacy_buyer and not db.query(User).filter(User.email == DEMO_BUYER_EMAIL).first():
+            legacy_buyer.email = DEMO_BUYER_EMAIL
+        for record in db.query(MarketPriceRecord).filter(MarketPriceRecord.source.ilike("%agronova%")).all():
+            record.source = record.source.replace("AGRONOVA", "PANGANKU").replace("Agronova", "PANGANKU")
+        for notif in db.query(Notification).filter(Notification.message.ilike("%agronova%")).all():
+            notif.message = notif.message.replace("AGRONOVA", "PANGANKU").replace("Agronova", "PANGANKU")
+        db.flush()
+
     existing_farmer = db.query(User).filter(User.email == DEMO_FARMER_EMAIL).first()
     existing_buyer = db.query(User).filter(User.email == DEMO_BUYER_EMAIL).first()
 
@@ -519,7 +533,7 @@ def seed_demo_data(db: Session, force_reset: bool = False) -> dict:
             total_amount=11025000.0,
             quality_terms=po_done.quality_spec,
             delivery_terms=f"{po_done.delivery_method} ke {po_done.delivery_location}",
-            agreement_hash="AGRN-2026-DEMO01DONE",
+            agreement_hash="PGK-2026-DEMO01DONE",
         )
     )
 
@@ -543,7 +557,7 @@ def seed_demo_data(db: Session, force_reset: bool = False) -> dict:
             farmer_id=farmer.id,
             buyer_id=buyer.id,
             courier_provider="Ekspedisi Instan AgroBox",
-            tracking_code="AGX-20260918-01",
+            tracking_code="PGK-20260918-01",
             dispatch_date=today - timedelta(days=85),
             estimated_arrival=today - timedelta(days=84),
             actual_arrival=today - timedelta(days=84),
@@ -575,7 +589,7 @@ def seed_demo_data(db: Session, force_reset: bool = False) -> dict:
             Notification(
                 user_id=farmer.id,
                 title="Penawaran Baru: PO-2026-004 (500 kg)",
-                message="PT Segar Nusantara menawarkan Rp25.000/kg untuk Cabai Merah Keriting. Analisis keuntungan dengan AGRONOVA AI sebelum menyetujui.",
+                message="PT Segar Nusantara menawarkan Rp25.000/kg untuk Cabai Merah Keriting. Analisis keuntungan dengan PANGANKU AI sebelum menyetujui.",
                 category="PURCHASE_ORDER",
                 severity="INFO",
                 link_url="/purchase-orders",

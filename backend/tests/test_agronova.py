@@ -1,10 +1,10 @@
-"""Automated backend QA tests for AGRONOVA V2."""
+"""Automated backend QA tests for PANGANKU."""
 import os
 from datetime import date, datetime, timedelta, timezone
 from io import BytesIO
 from unittest.mock import patch
 from zipfile import ZipFile
-os.environ["DATABASE_URL"] = "sqlite:///./test_agronova.db"
+os.environ["DATABASE_URL"] = "sqlite:///./test_panganku.db"
 os.environ["SEED_DEMO_ON_STARTUP"] = "true"
 
 import pytest

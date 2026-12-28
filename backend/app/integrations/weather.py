@@ -91,7 +91,7 @@ def fetch_weather_for_location(
     endpoint = settings.BMKG_API_BASE_URL.strip() or DEFAULT_BMKG_ENDPOINT
 
     try:
-        with httpx.Client(timeout=5.5, headers={"User-Agent": "AGRONOVA-V2/1.0"}) as client:
+        with httpx.Client(timeout=5.5, headers={"User-Agent": "PANGANKU-V2/1.0"}) as client:
             resp = client.get(endpoint, params={"adm4": point["adm4"]})
             resp.raise_for_status()
             payload = resp.json()

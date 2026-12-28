@@ -1,4 +1,4 @@
-# AGRONOVA V2 — Backend API
+# PANGANKU — Backend API
 
 FastAPI + SQLAlchemy 2.0 + PostgreSQL (dengan fallback SQLite lokal untuk pengujian instan) + Dual-Mode AI Agent Orchestrator (Gemini Native Function Calling / Deterministic Local Engine).
 

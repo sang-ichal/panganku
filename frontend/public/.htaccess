@@ -1,0 +1,33 @@
+Options -Indexes
+RewriteEngine On
+
+# Force HTTPS on Hostinger
+RewriteCond %{HTTPS} !=on
+RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+# Serve SVG logo for direct /favicon.ico requests
+RewriteRule ^favicon\.ico$ /panganku-mark.svg [L]
+
+# Redirect legacy /cultivation/<id> links to static /cultivation/detail/?id=<id>
+RewriteRule ^cultivation/(?!detail(?:/|$))([^/]+)/?$ /cultivation/detail/?id=$1 [L,R=302,QSA]
+
+# Serve custom Next.js 404 page
+ErrorDocument 404 /404.html
+
+# Proper MIME type for PWA manifest
+AddType application/manifest+json .webmanifest
+
+# Prevent aggressive caching of Service Worker & PWA manifest
+<FilesMatch "^(sw\.js|manifest\.webmanifest)$">
+  Header set Cache-Control "no-cache, no-store, must-revalidate"
+</FilesMatch>
+
+# Cache immutable Next.js static chunks
+<IfModule mod_expires.c>
+  ExpiresActive On
+  ExpiresByType text/css "access plus 1 year"
+  ExpiresByType application/javascript "access plus 1 year"
+  ExpiresByType image/svg+xml "access plus 1 year"
+  ExpiresByType image/png "access plus 1 year"
+  ExpiresByType image/webp "access plus 1 year"
+</IfModule>

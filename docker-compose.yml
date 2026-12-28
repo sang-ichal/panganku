@@ -1,18 +1,18 @@
 services:
   db:
     image: postgres:16-alpine
-    container_name: agronova-postgres
+    container_name: panganku-postgres
     restart: unless-stopped
     environment:
-      POSTGRES_USER: ${POSTGRES_USER:-agronova}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-agronova_dev_password}
-      POSTGRES_DB: ${POSTGRES_DB:-agronova}
+      POSTGRES_USER: ${POSTGRES_USER:-panganku}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-panganku_dev_password}
+      POSTGRES_DB: ${POSTGRES_DB:-panganku}
     ports:
       - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U agronova -d agronova"]
+      test: ["CMD-SHELL", "pg_isready -U panganku -d panganku"]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -21,15 +21,15 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile
-    container_name: agronova-backend
+    container_name: panganku-backend
     restart: unless-stopped
     depends_on:
       db:
         condition: service_healthy
     environment:
       APP_ENV: development
-      DATABASE_URL: postgresql+psycopg://agronova:agronova_dev_password@db:5432/agronova
-      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-change-this-secret-in-production-agronova-2026}
+      DATABASE_URL: postgresql+psycopg://panganku:panganku_dev_password@db:5432/panganku
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-change-this-secret-in-production-panganku-2026}
       CORS_ORIGINS: http://localhost:3000,http://127.0.0.1:3000,http://localhost:3001,http://127.0.0.1:3001
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.0-flash}
@@ -41,7 +41,7 @@ services:
     build:
       context: ./frontend
       dockerfile: Dockerfile
-    container_name: agronova-frontend
+    container_name: panganku-frontend
     restart: unless-stopped
     depends_on:
       - backend

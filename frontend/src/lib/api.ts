@@ -11,7 +11,10 @@ export class ApiError extends Error {
 
 export function getStoredToken(): string | null {
   if (typeof window === "undefined") return null;
-  return window.localStorage.getItem("agronova_token");
+  return (
+    window.localStorage.getItem("panganku_token") ||
+    window.localStorage.getItem("agronova_token")
+  );
 }
 
 export async function apiRequest<T>(
@@ -35,7 +38,7 @@ export async function apiRequest<T>(
     });
   } catch {
     throw new ApiError(
-      "Tidak dapat terhubung ke server backend PANGANKU. Pastikan FastAPI berjalan di port 8000.",
+      "Tidak dapat terhubung ke server PANGANKU. Periksa koneksi internet Anda atau coba beberapa saat lagi.",
       0
     );
   }
