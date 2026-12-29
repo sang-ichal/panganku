@@ -130,6 +130,7 @@ def _run_logged_tool(
 def _try_gemini_synthesis(
     user_message: str,
     tool_results: dict[str, Any],
+    user_role: str = "FARMER",
 ) -> tuple[Optional[str], Optional[str], Optional[str]]:
     """Optional Gemini prose enhancement using real backend tool results (never fabricates numbers)."""
     api_key = settings.GEMINI_API_KEY.strip()
@@ -142,9 +143,18 @@ def _try_gemini_synthesis(
         if model_name and model_name not in candidates:
             candidates.append(model_name)
 
+    role_instruction = (
+        "Pengguna saat ini berperan sebagai PEMBELI / DISTRIBUTOR. "
+        "Fokuskan sudut pandang pada daya saing harga beli, efisiensi pengadaan, ketersediaan pasokan, dan negosiasi pembelian. "
+        "JANGAN menyarankan pembeli untuk 'menerima PO sendiri' atau 'menjual panen' — pembeli hanya dapat bernegosiasi (counteroffer) atau membuat PO baru."
+        if user_role == "BUYER"
+        else "Pengguna saat ini berperan sebagai PETANI. Fokuskan sudut pandang pada biaya produksi (HPP/BEP), margin keuntungan, kesehatan tanaman, jadwal panen, dan keputusan menerima/menolak/negosiasi PO."
+    )
     serialized_tools = json.dumps(tool_results, ensure_ascii=False, default=str)
     prompt = (
         f"{SYSTEM_PROMPT}\n\n"
+        f"Peran pengguna aktif: {user_role}\n"
+        f"{role_instruction}\n\n"
         f"Pertanyaan pengguna:\n{user_message}\n\n"
         f"Hasil eksekusi tool backend NYATA (JSON):\n{serialized_tools}\n\n"
         "Jawab sebagai asisten pertanian umum bila pertanyaan tidak hanya membahas PO. "
@@ -897,7 +907,7 @@ def run_agent_chat(
 
     # Optional Gemini polish (real tool numbers stay preserved in structured_card)
     gemini_text, gemini_model_used, gemini_error = (
-        _try_gemini_synthesis(message, tool_bag)
+        _try_gemini_synthesis(message, tool_bag, user_role=user.role)
         if intent != "NO_MATCHING_PROJECT"
         else (None, None, None)
     )

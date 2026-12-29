@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useRef, useState } from "react";
+import { Fragment, type ReactNode, Suspense, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -49,11 +49,31 @@ const BUYER_SUGGESTED_PROMPTS = [
   "Bantu evaluasi strategi pembelian 500 kg Cabai Merah Keriting untuk minggu ini.",
 ];
 
-function renderAssistantText(text: string) {
-  const parts = text.split(/(\*\*[^*]+\*\*|\[[^\]]+\]\(https?:\/\/[^)]+\))/g);
+function renderInlineMarkdown(text: string) {
+  const tokenRegex =
+    /(\*\*[^*]+\*\*|__[^_]+__|`[^`]+`|\[[^\]]+\]\(https?:\/\/[^)]+\)|\*[^*\n]+\*)/g;
+  const parts = text.split(tokenRegex);
   return parts.map((part, index) => {
-    if (part.startsWith("**") && part.endsWith("**")) {
-      return <strong key={index}>{part.slice(2, -2)}</strong>;
+    if (!part) return null;
+    if (
+      (part.startsWith("**") && part.endsWith("**")) ||
+      (part.startsWith("__") && part.endsWith("__"))
+    ) {
+      return (
+        <strong key={index} className="font-semibold text-charcoal">
+          {part.slice(2, -2)}
+        </strong>
+      );
+    }
+    if (part.startsWith("`") && part.endsWith("`")) {
+      return (
+        <code
+          key={index}
+          className="px-1.5 py-0.5 rounded bg-forest-50 text-forest font-mono text-[11px]"
+        >
+          {part.slice(1, -1)}
+        </code>
+      );
     }
     const linkMatch = part.match(/^\[([^\]]+)\]\((https?:\/\/[^)]+)\)$/);
     if (linkMatch) {
@@ -63,14 +83,188 @@ function renderAssistantText(text: string) {
           href={linkMatch[2]}
           target="_blank"
           rel="noreferrer"
-          className="font-semibold text-forest underline decoration-forest/30 underline-offset-2"
+          className="font-semibold text-forest underline decoration-forest/35 underline-offset-2 hover:text-agro"
         >
-          Baca berita
+          {linkMatch[1]}
         </a>
       );
     }
-    return <span key={index}>{part}</span>;
+    if (part.startsWith("*") && part.endsWith("*") && part.length > 2) {
+      return (
+        <em key={index} className="italic text-[#3b4b3d]">
+          {part.slice(1, -1)}
+        </em>
+      );
+    }
+    return <Fragment key={index}>{part}</Fragment>;
   });
+}
+
+function renderAssistantMarkdown(content: string) {
+  const lines = content.replace(/\r\n/g, "\n").split("\n");
+  const blocks: ReactNode[] = [];
+  let i = 0;
+
+  while (i < lines.length) {
+    const raw = lines[i];
+    const trimmed = raw.trim();
+
+    if (!trimmed) {
+      i += 1;
+      continue;
+    }
+
+    // Horizontal rule
+    if (/^([-*_]){3,}$/.test(trimmed)) {
+      blocks.push(<hr key={`hr-${i}`} className="my-2.5 border-[#dde4da]" />);
+      i += 1;
+      continue;
+    }
+
+    // Headings (#, ##, ###, ####)
+    const headingMatch = trimmed.match(/^(#{1,4})\s+(.+)$/);
+    if (headingMatch) {
+      const level = headingMatch[1].length;
+      const headingText = headingMatch[2];
+      const cls =
+        level <= 2
+          ? "text-[13px] font-bold text-forest pt-2 pb-1 border-b border-forest/15"
+          : "text-xs font-bold text-forest pt-2 pb-0.5";
+      blocks.push(
+        <h4 key={`h-${i}`} className={cls}>
+          {renderInlineMarkdown(headingText)}
+        </h4>
+      );
+      i += 1;
+      continue;
+    }
+
+    // Blockquote
+    if (trimmed.startsWith("> ")) {
+      const quoteLines: string[] = [];
+      while (i < lines.length && lines[i].trim().startsWith("> ")) {
+        quoteLines.push(lines[i].trim().replace(/^>\s?/, ""));
+        i += 1;
+      }
+      blocks.push(
+        <blockquote
+          key={`bq-${i}`}
+          className="border-l-2 border-agro bg-forest-50/70 pl-3 py-1.5 rounded-r-lg text-[#3b4b3d]"
+        >
+          {quoteLines.map((ql, idx) => (
+            <p key={idx} className="leading-relaxed">
+              {renderInlineMarkdown(ql)}
+            </p>
+          ))}
+        </blockquote>
+      );
+      continue;
+    }
+
+    // Unordered list (* item or - item)
+    if (/^[-*•]\s+/.test(trimmed)) {
+      const items: string[] = [];
+      while (i < lines.length && /^[-*•]\s+/.test(lines[i].trim())) {
+        items.push(lines[i].trim().replace(/^[-*•]\s+/, ""));
+        i += 1;
+      }
+      blocks.push(
+        <ul key={`ul-${i}`} className="list-disc pl-4 space-y-1 text-charcoal">
+          {items.map((item, idx) => (
+            <li key={idx} className="leading-relaxed marker:text-agro">
+              {renderInlineMarkdown(item)}
+            </li>
+          ))}
+        </ul>
+      );
+      continue;
+    }
+
+    // Ordered list (1. item)
+    if (/^\d+\.\s+/.test(trimmed)) {
+      const items: string[] = [];
+      while (i < lines.length && /^\d+\.\s+/.test(lines[i].trim())) {
+        items.push(lines[i].trim().replace(/^\d+\.\s+/, ""));
+        i += 1;
+      }
+      blocks.push(
+        <ol key={`ol-${i}`} className="list-decimal pl-4 space-y-1 text-charcoal">
+          {items.map((item, idx) => (
+            <li key={idx} className="leading-relaxed marker:font-semibold marker:text-forest">
+              {renderInlineMarkdown(item)}
+            </li>
+          ))}
+        </ol>
+      );
+      continue;
+    }
+
+    // Markdown table
+    if (
+      trimmed.startsWith("|") &&
+      i + 1 < lines.length &&
+      /^\|?[\s:-]+\|/.test(lines[i + 1].trim())
+    ) {
+      const parseRow = (row: string) =>
+        row
+          .trim()
+          .replace(/^\||\|$/g, "")
+          .split("|")
+          .map((cell) => cell.trim());
+      const headers = parseRow(trimmed);
+      i += 2; // skip header + separator
+      const rows: string[][] = [];
+      while (i < lines.length && lines[i].trim().startsWith("|")) {
+        rows.push(parseRow(lines[i]));
+        i += 1;
+      }
+      blocks.push(
+        <div key={`tbl-${i}`} className="overflow-x-auto my-1.5 rounded-lg border border-[#dce3d9]">
+          <table className="w-full text-left text-[11px]">
+            <thead className="bg-forest-50 text-forest">
+              <tr>
+                {headers.map((h, idx) => (
+                  <th key={idx} className="px-2.5 py-1.5 font-semibold">
+                    {renderInlineMarkdown(h)}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#e8ece5] bg-white">
+              {rows.map((r, rIdx) => (
+                <tr key={rIdx}>
+                  {r.map((c, cIdx) => (
+                    <td key={cIdx} className="px-2.5 py-1.5">
+                      {renderInlineMarkdown(c)}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      );
+      continue;
+    }
+
+    // Regular paragraph (merge consecutive plain lines)
+    const paraLines: string[] = [];
+    while (
+      i < lines.length &&
+      lines[i].trim() !== "" &&
+      !/^(#{1,4}\s+|[-*•]\s+|\d+\.\s+|>\s|([-*_]){3,}$|\|)/.test(lines[i].trim())
+    ) {
+      paraLines.push(lines[i].trim());
+      i += 1;
+    }
+    blocks.push(
+      <p key={`p-${i}`} className="leading-relaxed">
+        {renderInlineMarkdown(paraLines.join(" "))}
+      </p>
+    );
+  }
+
+  return <div className="space-y-2">{blocks}</div>;
 }
 
 export default function AIAssistantPage() {
@@ -330,9 +524,11 @@ function AIAssistantContent() {
                         : "bg-white/85 border border-white text-charcoal space-y-3 shadow-sm"
                     }`}
                   >
-                    <div className="whitespace-pre-line">
-                      {renderAssistantText(m.content)}
-                    </div>
+                    {m.role === "USER" ? (
+                      <div className="whitespace-pre-line">{m.content}</div>
+                    ) : (
+                      renderAssistantMarkdown(m.content)
+                    )}
 
                     {m.role === "ASSISTANT" &&
                       m.structured_data?.external_news &&
