@@ -32,7 +32,7 @@ services:
       JWT_SECRET_KEY: ${JWT_SECRET_KEY:-change-this-secret-in-production-panganku-2026}
       CORS_ORIGINS: http://localhost:3000,http://127.0.0.1:3000,http://localhost:3001,http://127.0.0.1:3001
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
-      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.0-flash}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
       SEED_DEMO_ON_STARTUP: "true"
     ports:
       - "8000:8000"

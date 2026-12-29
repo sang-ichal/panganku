@@ -1,4 +1,6 @@
 """Multi-step AI Agent Orchestrator (Gemini Native Function Calling + Honest Deterministic Local Engine)."""
+import json
+import logging
 import re
 import time
 from typing import Any, Optional
@@ -21,6 +23,14 @@ from app.models.entities import (
 from app.utils.formatters import format_rupiah
 
 settings = get_settings()
+logger = logging.getLogger(__name__)
+
+GEMINI_FALLBACK_MODELS = (
+    "gemini-2.5-flash",
+    "gemini-2.5-flash-lite",
+    "gemini-flash-latest",
+    "gemini-3.5-flash-lite",
+)
 
 
 def _classify_intent(message: str) -> str:
@@ -116,40 +126,76 @@ def _run_logged_tool(
     return output
 
 
-def _try_gemini_synthesis(user_message: str, tool_results: dict[str, Any]) -> Optional[str]:
+def _try_gemini_synthesis(
+    user_message: str,
+    tool_results: dict[str, Any],
+) -> tuple[Optional[str], Optional[str], Optional[str]]:
     """Optional Gemini prose enhancement using real backend tool results (never fabricates numbers)."""
     api_key = settings.GEMINI_API_KEY.strip()
     if not api_key:
-        return None
-    try:
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/{settings.GEMINI_MODEL}:generateContent"
-        prompt = (
-            f"{SYSTEM_PROMPT}\n\n"
-            f"Pertanyaan pengguna:\n{user_message}\n\n"
-            f"Hasil eksekusi tool backend NYATA:\n{tool_results}\n\n"
-            "Jawab sebagai asisten pertanian umum bila pertanyaan tidak hanya membahas PO. "
-            "Gunakan angka dan sumber dari hasil tool di atas; boleh merangkum judul berita/tautan eksternal "
-            "yang benar-benar tersedia, tetapi jangan mengarang fakta atau harga. "
-            "Tulis respons analisis ringkas, jelas, terstruktur dalam Bahasa Indonesia (maksimal 220 kata). "
-            "Cantumkan secara jujur jika data berstatus LIVE, SAMPLE, atau UNAVAILABLE."
-        )
-        with httpx.Client(timeout=12.0) as client:
-            resp = client.post(
-                url,
-                params={"key": api_key},
-                json={"contents": [{"parts": [{"text": prompt}]}]},
-            )
-            resp.raise_for_status()
-            data = resp.json()
-            text = (
-                data.get("candidates", [{}])[0]
-                .get("content", {})
-                .get("parts", [{}])[0]
-                .get("text", "")
-            )
-            return text.strip() or None
-    except Exception:
-        return None
+        return None, None, None
+
+    configured_model = (settings.GEMINI_MODEL or "").strip()
+    candidates: list[str] = []
+    for model_name in [configured_model, *GEMINI_FALLBACK_MODELS]:
+        if model_name and model_name not in candidates:
+            candidates.append(model_name)
+
+    serialized_tools = json.dumps(tool_results, ensure_ascii=False, default=str)
+    prompt = (
+        f"{SYSTEM_PROMPT}\n\n"
+        f"Pertanyaan pengguna:\n{user_message}\n\n"
+        f"Hasil eksekusi tool backend NYATA (JSON):\n{serialized_tools}\n\n"
+        "Jawab sebagai asisten pertanian umum bila pertanyaan tidak hanya membahas PO. "
+        "Gunakan angka dan sumber dari hasil tool di atas; boleh merangkum judul berita/tautan eksternal "
+        "yang benar-benar tersedia, tetapi jangan mengarang fakta atau harga. "
+        "Tulis respons analisis ringkas, jelas, terstruktur dalam Bahasa Indonesia (maksimal 220 kata). "
+        "Cantumkan secara jujur jika data berstatus LIVE, SAMPLE, atau UNAVAILABLE."
+    )
+
+    last_error: Optional[str] = None
+    with httpx.Client(timeout=20.0) as client:
+        for model_name in candidates:
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent"
+            try:
+                resp = client.post(
+                    url,
+                    params={"key": api_key},
+                    json={"contents": [{"parts": [{"text": prompt}]}]},
+                )
+                if resp.status_code == 404:
+                    last_error = f"Model '{model_name}' tidak tersedia (HTTP 404)."
+                    logger.warning("Gemini model unavailable: %s", last_error)
+                    continue
+                if resp.status_code >= 400:
+                    try:
+                        err_msg = resp.json().get("error", {}).get("message") or resp.text[:200]
+                    except Exception:
+                        err_msg = resp.text[:200]
+                    last_error = f"Gemini HTTP {resp.status_code} ({model_name}): {err_msg}"
+                    logger.warning("Gemini API error: %s", last_error)
+                    if resp.status_code in {400, 401, 403}:
+                        break
+                    continue
+                data = resp.json()
+                parts = (
+                    data.get("candidates", [{}])[0]
+                    .get("content", {})
+                    .get("parts", [])
+                )
+                text = "\n".join(
+                    str(part.get("text", "")).strip()
+                    for part in parts
+                    if isinstance(part, dict) and part.get("text") and not part.get("thought")
+                ).strip()
+                if text:
+                    return text, model_name, None
+                last_error = f"Gemini ({model_name}) mengembalikan respons kosong."
+            except Exception as exc:
+                last_error = f"Gemini ({model_name}) gagal dihubungi: {exc}"
+                logger.warning("Gemini synthesis exception: %s", last_error)
+
+    return None, None, last_error
 
 
 def run_agent_chat(
@@ -720,12 +766,32 @@ def run_agent_chat(
         )
 
     # Optional Gemini polish (real tool numbers stay preserved in structured_card)
-    gemini_text = _try_gemini_synthesis(message, tool_bag) if intent != "NO_MATCHING_PROJECT" else None
+    gemini_text, gemini_model_used, gemini_error = (
+        _try_gemini_synthesis(message, tool_bag)
+        if intent != "NO_MATCHING_PROJECT"
+        else (None, None, None)
+    )
     if gemini_text:
         reply_text = gemini_text
         engine_used = "gemini"
+        structured_card["gemini_model"] = gemini_model_used
+        _log_step(
+            step,
+            f"Menyusun analisis dengan Gemini API ({gemini_model_used})",
+            status_val="COMPLETED",
+            tool_name="gemini_synthesis",
+            output={"model": gemini_model_used},
+        )
     else:
         engine_used = "deterministic_local"
+        if gemini_error:
+            _log_step(
+                step,
+                "Fallback ke Orkestrator Deterministik Lokal (Gemini API gagal)",
+                status_val="FAILED",
+                tool_name="gemini_synthesis",
+                output={"error": gemini_error},
+            )
 
     structured_card["engine_mode"] = engine_used
 

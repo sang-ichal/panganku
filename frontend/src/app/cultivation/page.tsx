@@ -18,6 +18,7 @@ import {
   Textarea,
 } from "@/components/ui/primitives";
 import { apiRequest } from "@/lib/api";
+import { useAuthStore } from "@/stores/auth-store";
 import {
   formatDateID,
   formatRupiah,
@@ -35,6 +36,7 @@ const FILTERS = [
 ];
 
 export default function CultivationPage() {
+  const user = useAuthStore((s) => s.user);
   const qc = useQueryClient();
   const [filter, setFilter] = useState("ALL");
   const [openCreate, setOpenCreate] = useState(false);
@@ -49,9 +51,10 @@ export default function CultivationPage() {
     notes: "",
   });
 
-  const { data: projects = [], isLoading } = useQuery<any[]>({
+  const { data: projects = [], isLoading, error } = useQuery<any[]>({
     queryKey: ["cultivation-projects", filter],
     queryFn: () => apiRequest(`/cultivation/projects?status=${filter}`),
+    enabled: !!user,
   });
 
   const createMutation = useMutation({
@@ -118,6 +121,10 @@ export default function CultivationPage() {
             <Skeleton className="h-64" />
             <Skeleton className="h-64" />
           </div>
+        ) : error ? (
+          <Card className="p-6 text-rose-700 bg-rose-50 border-rose-200 text-sm">
+            {(error as Error)?.message || "Gagal memuat data proyek budidaya. Coba muat ulang halaman."}
+          </Card>
         ) : projects.length === 0 ? (
           <EmptyState
             icon={Sprout}

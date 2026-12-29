@@ -72,7 +72,7 @@ function CultivationDetailContent() {
     notes: "",
   });
 
-  const { data: project, isLoading } = useQuery<any>({
+  const { data: project, isLoading, error } = useQuery<any>({
     queryKey: ["cultivation-detail", projectId],
     queryFn: () => apiRequest(`/cultivation/projects/${projectId}`),
     enabled: !!projectId,
@@ -154,6 +154,23 @@ function CultivationDetailContent() {
         <Card className="p-6 space-y-3">
           <p className="text-sm text-[#5d6b5e]">
             ID proyek budidaya tidak ditemukan pada alamat halaman.
+          </p>
+          <Link href="/cultivation">
+            <Button variant="outline" size="sm">
+              <ArrowLeft className="w-4 h-4" /> Kembali ke Daftar Budidaya
+            </Button>
+          </Link>
+        </Card>
+      </AppShell>
+    );
+  }
+
+  if (error) {
+    return (
+      <AppShell title="Detail Proyek Budidaya">
+        <Card className="p-6 space-y-3 border-rose-200 bg-rose-50/70">
+          <p className="text-sm font-semibold text-rose-800">
+            {(error as Error)?.message || "Proyek budidaya tidak ditemukan atau gagal dimuat."}
           </p>
           <Link href="/cultivation">
             <Button variant="outline" size="sm">

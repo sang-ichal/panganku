@@ -9,7 +9,10 @@ RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
 RewriteRule ^favicon\.ico$ /panganku-mark.svg [L]
 
 # Redirect legacy /cultivation/<id> links to static /cultivation/detail/?id=<id>
-RewriteRule ^cultivation/(?!detail(?:/|$))([^/]+)/?$ /cultivation/detail/?id=$1 [L,R=302,QSA]
+# Never intercept existing static files/folders such as /cultivation/index.txt or index.html
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^cultivation/(?!detail(?:/|$))([^/.]+)/?$ /cultivation/detail/?id=$1 [L,R=302,QSA]
 
 # Serve custom Next.js 404 page
 ErrorDocument 404 /404.html
