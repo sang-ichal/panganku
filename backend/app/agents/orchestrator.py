@@ -35,7 +35,7 @@ GEMINI_FALLBACK_MODELS = (
 
 def _classify_intent(message: str) -> str:
     m = message.lower()
-    if any(k in m for k in ["terima po", "setujui po", "tolak po", "counteroffer", "nego", "tawar", "po-", "harga po", "penawaran"]):
+    if any(k in m for k in ["terima po", "setujui po", "tolak po", "counteroffer", "nego", "tawar", "po-", "harga po", "penawaran", "purchase order", "daftar po"]):
         return "PO_ANALYSIS"
     if any(k in m for k in ["bandingkan", "seluruh proyek", "semua proyek", "perbandingan"]):
         return "COMPARE_PROJECTS"
@@ -51,6 +51,7 @@ def _classify_intent(message: str) -> str:
         "harga", "pasar", "musim", "berita", "tren", "panen raya",
         "tanaman", "pertanian", "pangan", "bawang", "cabai", "tomat",
         "padi", "wortel", "kentang", "sayur", "buah", "harga hari ini",
+        "pasokan", "sentra produksi", "pembelian",
     ]):
         return "GENERAL_AGRICULTURE"
     if any(k in m for k in ["hama", "penyakit", "daun", "cuaca"]):
@@ -329,6 +330,135 @@ def run_agent_chat(
 
         if "error" in po_data or ("id" not in po_data and not po_data.get("purchase_orders")):
             reply_text = "Saat ini belum ditemukan Purchase Order aktif yang sesuai. Silakan buka halaman Marketplace untuk meninjau penawaran tersedia."
+        elif user.role == "BUYER":
+            all_pos_data = po_data if "purchase_orders" in po_data else _run_logged_tool(
+                db, user, conv.id, user_msg.id, step, "Mengambil daftar Purchase Order pembeli", "get_purchase_orders", {}, logs_out
+            )
+            if "purchase_orders" not in po_data:
+                step += 1
+            if "id" not in po_data and po_data.get("purchase_orders"):
+                po_id_target = po_data["purchase_orders"][0]["id"]
+                po_data = _run_logged_tool(db, user, conv.id, user_msg.id, step, "Memuat rincian PO terpilih", "get_purchase_orders", {"po_id": po_id_target}, logs_out)
+                step += 1
+
+            mkt_data = _run_logged_tool(
+                db, user, conv.id, user_msg.id, step,
+                "Membandingkan harga PO dengan referensi pasar",
+                "compare_market_prices",
+                {"offered_price_per_kg": po_data["offered_price_per_kg"], "commodity": po_data["commodity"]},
+                logs_out,
+            )
+            step += 1
+            tool_bag.update({"po": po_data, "all_pos": all_pos_data, "market": mkt_data})
+
+            qty = float(po_data["quantity_kg"])
+            offered = float(po_data["offered_price_per_kg"])
+            total_val = float(po_data.get("total_value", round(qty * offered, 2)))
+            market_avg = float(mkt_data.get("market_average_price_per_kg", offered))
+            diff_per_kg = round(offered - market_avg, 2)
+            diff_pct = float(mkt_data.get("difference_pct", 0.0))
+            po_number = po_data.get("po_number")
+            po_status = po_data.get("status", "OFFERED")
+            po_list = all_pos_data.get("purchase_orders", []) if isinstance(all_pos_data, dict) else []
+            msg_lower = message.lower()
+            counter_price = _extract_counteroffer_price(message)
+
+            risks = [
+                "Harga pasar dapat berubah sesuai pasokan dan cuaca di sentra produksi.",
+            ]
+            if mkt_data.get("assessment") == "DI_ATAS_PASAR":
+                risks.append(
+                    f"Harga PO {format_rupiah(offered)}/kg berada {abs(diff_pct):.1f}% di atas rata-rata pasar ({format_rupiah(market_avg)}/kg)."
+                )
+
+            if po_status in {"OFFERED", "NEGOTIATING"} and (
+                counter_price or any(k in msg_lower for k in ["nego", "counteroffer", "tawar"])
+            ):
+                target_price = counter_price or min(offered, market_avg)
+                payload = {
+                    "po_number": po_number,
+                    "proposed_price_per_kg": round(target_price, 0),
+                    "proposed_quantity_kg": qty,
+                    "message": f"Pembeli mengajukan penyesuaian harga {format_rupiah(target_price)}/kg berdasarkan referensi pasar terkini.",
+                }
+                reason_sum = f"Menyiapkan penawaran balik (counteroffer) {format_rupiah(target_price)}/kg untuk {po_number}."
+                approval = create_approval_request(
+                    db,
+                    conversation_id=conv.id,
+                    user=user,
+                    action_type="prepare_counteroffer",
+                    target_entity_type="purchase_order",
+                    target_entity_id=po_data["id"],
+                    proposed_payload=payload,
+                    reasoning_summary=reason_sum,
+                    supporting_data={
+                        "po_number": po_number,
+                        "offered_price_per_kg": offered,
+                        "market_average_price_per_kg": market_avg,
+                        "data_type": mkt_data.get("data_type", "SAMPLE"),
+                    },
+                    financial_impact={"quantity_kg": qty, "gross_revenue": round(target_price * qty, 2)},
+                    potential_risks=risks,
+                )
+                created_approval = {
+                    "id": approval.id,
+                    "action_type": approval.action_type,
+                    "target_entity_type": approval.target_entity_type,
+                    "target_entity_id": approval.target_entity_id,
+                    "proposed_payload": approval.proposed_payload,
+                    "reasoning_summary": approval.reasoning_summary,
+                    "supporting_data": approval.supporting_data,
+                    "financial_impact": approval.financial_impact,
+                    "potential_risks": approval.potential_risks,
+                    "status": approval.status,
+                }
+                _log_step(
+                    step,
+                    "Menunggu persetujuan manusia (Human-in-the-Loop)",
+                    status_val="AWAITING_APPROVAL",
+                    tool_name="prepare_counteroffer",
+                    output={"approval_id": approval.id, "action_type": "prepare_counteroffer"},
+                )
+                step += 1
+
+            assessment_text = (
+                f"Harga PO {po_number} ({format_rupiah(offered)}/kg) lebih hemat {abs(diff_pct):.1f}% dibanding rata-rata pasar ({format_rupiah(market_avg)}/kg)."
+                if diff_per_kg < 0
+                else (
+                    f"Harga PO {po_number} ({format_rupiah(offered)}/kg) berada {abs(diff_pct):.1f}% di atas rata-rata pasar ({format_rupiah(market_avg)}/kg) — pertimbangkan negosiasi harga."
+                    if diff_per_kg > 0
+                    else f"Harga PO {po_number} ({format_rupiah(offered)}/kg) setara dengan rata-rata pasar terkini."
+                )
+            )
+            structured_card = {
+                "type": "po_analysis",
+                "title": f"Evaluasi Pembelian — {po_number}",
+                "po_number": po_number,
+                "metrics": [
+                    {"label": "Harga PO", "value": f"{format_rupiah(offered)}/kg"},
+                    {"label": "Rata-rata Pasar", "value": f"{format_rupiah(market_avg)}/kg ({mkt_data.get('data_type', 'SAMPLE')})"},
+                    {"label": "Selisih vs Pasar", "value": f"{diff_pct:+.1f}%"},
+                    {"label": "Volume Pesanan", "value": f"{qty:.0f} kg"},
+                    {"label": "Total Nilai PO", "value": format_rupiah(total_val)},
+                    {"label": "Total PO Akun", "value": f"{len(po_list)} PO"},
+                ],
+                "recommendation": assessment_text,
+                "risks": risks,
+                "assumptions": [
+                    f"Sumber harga pasar: {mkt_data.get('source', 'Data Contoh')}.",
+                    "Analisis pembeli hanya menggunakan data PO Anda dan referensi pasar (biaya internal petani tetap terjaga privat).",
+                ],
+            }
+            reply_text = (
+                f"**Evaluasi Pembelian {po_number}**\n\n"
+                f"- Komoditas & volume: **{po_data.get('commodity')}** (**{qty:.0f} kg**)\n"
+                f"- Harga penawaran PO: **{format_rupiah(offered)}/kg** (total **{format_rupiah(total_val)}**)\n"
+                f"- Rata-rata harga pasar ({mkt_data.get('data_type', 'SAMPLE')}): **{format_rupiah(market_avg)}/kg** (selisih **{diff_pct:+.1f}%**)\n"
+                f"- Status PO saat ini: **{po_data.get('status_label', po_status)}**\n\n"
+                f"{assessment_text}"
+            )
+            if created_approval:
+                reply_text += "\n\nPermintaan persetujuan penawaran balik telah disiapkan pada panel di bawah. Silakan tinjau lalu klik **Setujui** atau **Tolak**."
         else:
             if "id" not in po_data and po_data.get("purchase_orders"):
                 po_id_target = po_data["purchase_orders"][0]["id"]

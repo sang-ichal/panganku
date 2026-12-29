@@ -21,20 +21,32 @@ import {
 import { AppShell } from "@/components/layout/app-shell";
 import { Badge, Button, Card, Input, Select } from "@/components/ui/primitives";
 import { apiRequest } from "@/lib/api";
+import { useAuthStore } from "@/stores/auth-store";
 import { formatRupiah } from "@/lib/utils";
 import type { AgentExecutionLog, AgentMessage, ApprovalRequest } from "@/types";
 
-const SUGGESTED_PROMPTS = [
-  "Berapa tren harga cabai merah hari ini dan faktor yang memengaruhinya?",
-  "Beri rekomendasi musim tanam cabai berdasarkan cuaca dan kondisi pasar.",
-  "Apa berita pertanian atau pangan terbaru yang perlu diperhatikan petani?",
-  "Apa gejala hama yang umum pada cabai dan langkah pengendaliannya?",
+const FARMER_SUGGESTED_PROMPTS = [
   "Apakah harga PO-2026-004 menguntungkan dan sebaiknya saya terima?",
   "Analisis keuntungan proyek cabai saya.",
   "Bandingkan estimasi keuntungan seluruh proyek saya.",
   "Analisis laporan monitoring tanaman terbaru.",
   "Apa dampak keterlambatan panen 7 hari terhadap pesanan saya?",
   "Ajukan counteroffer Rp26.000/kg untuk PO-2026-004.",
+  "Berapa tren harga cabai merah hari ini dan faktor yang memengaruhinya?",
+  "Beri rekomendasi musim tanam cabai berdasarkan cuaca dan kondisi pasar.",
+  "Apa gejala hama yang umum pada cabai dan langkah pengendaliannya?",
+  "Apa berita pertanian atau pangan terbaru yang perlu diperhatikan petani?",
+];
+
+const BUYER_SUGGESTED_PROMPTS = [
+  "Apakah harga penawaran PO-2026-004 kompetitif dibanding harga pasar saat ini?",
+  "Ringkas daftar Purchase Order saya dan status pemenuhannya saat ini.",
+  "Ajukan counteroffer Rp24.500/kg untuk PO-2026-004.",
+  "Berapa tren harga cabai merah hari ini dan faktor yang memengaruhinya?",
+  "Berapa referensi harga pasar cabai rawit merah dan bawang merah saat ini?",
+  "Bagaimana kondisi cuaca di sentra produksi dan dampaknya ke pasokan panen?",
+  "Apa berita pangan dan pasokan komoditas terbaru yang perlu diantisipasi pembeli?",
+  "Bantu evaluasi strategi pembelian 500 kg Cabai Merah Keriting untuk minggu ini.",
 ];
 
 function renderAssistantText(text: string) {
@@ -76,6 +88,9 @@ export default function AIAssistantPage() {
 }
 
 function AIAssistantContent() {
+  const user = useAuthStore((s) => s.user);
+  const isBuyer = user?.role === "BUYER";
+  const suggestedPrompts = isBuyer ? BUYER_SUGGESTED_PROMPTS : FARMER_SUGGESTED_PROMPTS;
   const qc = useQueryClient();
   const searchParams = useSearchParams();
   const autoSentRef = useRef(false);
@@ -99,6 +114,7 @@ function AIAssistantContent() {
   const { data: projects = [] } = useQuery<any[]>({
     queryKey: ["cultivation-projects-all"],
     queryFn: () => apiRequest("/cultivation/projects?status=ALL"),
+    enabled: !!user && !isBuyer,
   });
 
   const { data: pos = [] } = useQuery<any[]>({
@@ -205,7 +221,11 @@ function AIAssistantContent() {
   return (
     <AppShell
       title="PANGANKU AI — Asisten Bisnis Pertanian"
-      subtitle="Tanya proyek, PO, harga pasar, cuaca, musim tanam, hama, atau berita pertanian — terintegrasi dengan BMKG, berita eksternal, dan gerbang Human-in-the-Loop."
+      subtitle={
+        isBuyer
+          ? "Evaluasi harga PO dibanding pasar, pantau pesanan & pasokan komoditas, cuaca sentra produksi, dan berita pangan terkini."
+          : "Tanya proyek, PO, harga pasar, cuaca, musim tanam, hama, atau berita pertanian — terintegrasi dengan BMKG, berita eksternal, dan gerbang Human-in-the-Loop."
+      }
     >
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
         <div className="xl:col-span-8 space-y-4">
@@ -214,6 +234,9 @@ function AIAssistantContent() {
             <div className="flex flex-wrap items-center gap-2">
               <Badge className="bg-forest text-white border-forest">
                 <Wrench className="w-3 h-3" /> {toolsInfo?.count || 24} Tools Aktif
+              </Badge>
+              <Badge className="bg-forest-50 text-forest border-forest-100">
+                {isBuyer ? "Mode Pembeli" : "Mode Petani"}
               </Badge>
               <Badge
                 className={
@@ -233,18 +256,20 @@ function AIAssistantContent() {
               )}
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <Select
-                className="w-auto py-1.5 text-xs max-w-[200px]"
-                value={projectId}
-                onChange={(e) => setProjectId(e.target.value)}
-              >
-                <option value="">Proyek Aktif (Otomatis)</option>
-                {projects.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
-              </Select>
+              {!isBuyer && (
+                <Select
+                  className="w-auto py-1.5 text-xs max-w-[200px]"
+                  value={projectId}
+                  onChange={(e) => setProjectId(e.target.value)}
+                >
+                  <option value="">Proyek Aktif (Otomatis)</option>
+                  {projects.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+                </Select>
+              )}
               <Select
                 className="w-auto py-1.5 text-xs max-w-[180px]"
                 value={poId}
@@ -262,7 +287,7 @@ function AIAssistantContent() {
 
           {/* Suggested Prompts */}
           <div className="flex flex-wrap gap-2">
-            {SUGGESTED_PROMPTS.map((p) => (
+            {suggestedPrompts.map((p) => (
               <button
                 key={p}
                 onClick={() => handleSend(p)}
@@ -282,10 +307,14 @@ function AIAssistantContent() {
                   <Sparkles className="w-6 h-6" />
                 </div>
                 <h3 className="text-sm font-bold text-charcoal">
-                  Siap Menganalisis Masalah Bisnis Pertanian Anda
+                  {isBuyer
+                    ? "Siap Membantu Analisis Pembelian & Pasokan Anda"
+                    : "Siap Menganalisis Masalah Bisnis Pertanian Anda"}
                 </h3>
                 <p className="text-xs text-[#4f5e50] max-w-md mx-auto leading-relaxed">
-                  Klik tombol <strong>Tanya AI</strong> langsung dari kartu PO, Proyek, atau Marketplace — atau ketik pertanyaan di bawah.
+                  {isBuyer
+                    ? "Pilih contoh pertanyaan pembeli di atas, atau klik Tanya AI dari kartu PO / Marketplace untuk mengevaluasi harga pasar dan pasokan."
+                    : "Klik tombol Tanya AI langsung dari kartu PO, Proyek, atau Marketplace — atau ketik pertanyaan di bawah."}
                 </p>
               </div>
             ) : (
@@ -366,7 +395,11 @@ function AIAssistantContent() {
             className="flex gap-2"
           >
             <Input
-              placeholder="Contoh: Berapa tren harga cabai hari ini atau kapan musim tanam terbaik?"
+              placeholder={
+                isBuyer
+                  ? "Contoh: Apakah harga PO-2026-004 kompetitif dibanding harga pasar hari ini?"
+                  : "Contoh: Berapa tren harga cabai hari ini atau kapan musim tanam terbaik?"
+              }
               value={input}
               onChange={(e) => setInput(e.target.value)}
               disabled={chatMutation.isPending}
