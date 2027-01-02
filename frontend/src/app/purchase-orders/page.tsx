@@ -158,7 +158,7 @@ export default function PurchaseOrdersPage() {
               className={`px-3.5 py-1.5 rounded-full text-xs font-semibold border transition ${
                 statusFilter === t.key
                   ? "bg-forest text-white border-forest"
-                  : "bg-white text-charcoal border-[#d6ddd3] hover:bg-mutedbg/60"
+                  : "bg-white text-charcoal border-[#C9DCBE] hover:bg-mutedbg/60"
               }`}
             >
               {t.label}
@@ -193,7 +193,7 @@ export default function PurchaseOrdersPage() {
                       <h3 className="text-base font-bold text-charcoal mt-1">
                         {po.commodity} — {po.quantity_kg} kg
                       </h3>
-                      <div className="text-xs text-[#5d6b5e]">
+                      <div className="text-xs text-[#354F58]">
                         Pembeli: {po.buyer_name}
                       </div>
                     </div>
@@ -201,19 +201,19 @@ export default function PurchaseOrdersPage() {
                       <div className="text-lg font-extrabold text-forest tabular-nums">
                         {formatRupiah(po.agreed_price_per_kg || po.offered_price_per_kg)}/kg
                       </div>
-                      <div className="text-[11px] text-[#637064] tabular-nums">
+                      <div className="text-[11px] text-[#354F58] tabular-nums">
                         Nilai: {formatRupiah(po.total_value)}
                       </div>
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-2 text-xs text-[#5d6b5e] bg-warmbg p-3 rounded-xl border border-[#e6ebe4]">
+                  <div className="grid grid-cols-2 gap-2 text-xs text-[#354F58] bg-warmbg p-3 rounded-xl border border-[#DCE8D3]">
                     <div>
-                      <span className="block text-[10px] text-[#758476]">Tujuan Kirim</span>
+                      <span className="block text-[10px] text-[#405B65]">Tujuan Kirim</span>
                       <span className="font-medium text-charcoal">{po.delivery_location}</span>
                     </div>
                     <div>
-                      <span className="block text-[10px] text-[#758476]">Target Kirim</span>
+                      <span className="block text-[10px] text-[#405B65]">Target Kirim</span>
                       <span className="font-medium text-charcoal">
                         {formatDateID(po.expected_delivery_date)}
                       </span>
@@ -332,12 +332,12 @@ export default function PurchaseOrdersPage() {
         {poDetail && (
           <div className="space-y-5 text-xs">
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-              <div className="p-3 rounded-xl bg-warmbg border border-[#e6ebe4]">
-                <span className="text-[#637064] block">Kuantitas</span>
+              <div className="p-3 rounded-xl bg-warmbg border border-[#DCE8D3]">
+                <span className="text-[#354F58] block">Kuantitas</span>
                 <span className="font-bold text-sm">{poDetail.quantity_kg} kg</span>
               </div>
-              <div className="p-3 rounded-xl bg-warmbg border border-[#e6ebe4]">
-                <span className="text-[#637064] block">Harga Penawaran</span>
+              <div className="p-3 rounded-xl bg-warmbg border border-[#DCE8D3]">
+                <span className="text-[#354F58] block">Harga Penawaran</span>
                 <span className="font-bold text-sm">
                   {formatRupiah(poDetail.offered_price_per_kg)}/kg
                 </span>
@@ -393,20 +393,20 @@ export default function PurchaseOrdersPage() {
             <div>
               <h4 className="font-bold text-charcoal mb-2">Riwayat Negosiasi</h4>
               {(poDetail.negotiations || []).length === 0 ? (
-                <p className="text-[#637064]">Belum ada riwayat negosiasi.</p>
+                <p className="text-[#354F58]">Belum ada riwayat negosiasi.</p>
               ) : (
                 <div className="space-y-2">
                   {poDetail.negotiations.map((n: any) => (
-                    <div key={n.id} className="p-3 rounded-xl border border-[#e6ebe4] bg-warmbg/60">
+                    <div key={n.id} className="p-3 rounded-xl border border-[#DCE8D3] bg-warmbg/60">
                       <div className="flex justify-between font-bold">
                         <span>{n.sender_role === "FARMER" ? "Petani" : "Pembeli"}</span>
                         <span className="text-forest">
                           {formatRupiah(n.proposed_price_per_kg)}/kg • {n.proposed_quantity_kg} kg
                         </span>
                       </div>
-                      <p className="text-[#4c5b4e] mt-1">{n.message}</p>
+                      <p className="text-[#2B4650] mt-1">{n.message}</p>
                       {n.proposed_delivery_date && (
-                        <p className="text-[11px] text-[#637064] mt-1">
+                        <p className="text-[11px] text-[#354F58] mt-1">
                           Usulan target kirim: {formatDateID(n.proposed_delivery_date)}
                         </p>
                       )}
@@ -477,7 +477,7 @@ export default function PurchaseOrdersPage() {
                 setCounterForm({ ...counterForm, proposed_delivery_date: e.target.value })
               }
             />
-            <p className="text-[10px] text-slate-500 mt-1">Tanggal menjadi target PO setelah disepakati kedua pihak.</p>
+            <p className="text-[10px] text-slate-600 mt-1">Tanggal menjadi target PO setelah disepakati kedua pihak.</p>
           </div>
           <div>
             <label className="text-xs font-semibold block mb-1">Pesan Negosiasi</label>

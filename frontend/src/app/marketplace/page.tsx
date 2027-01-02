@@ -113,7 +113,10 @@ export default function MarketplacePage() {
               const dt = DATA_TYPE_LABELS[p.data_type] || DATA_TYPE_LABELS.SAMPLE;
               const up = Number(p.trend_pct) >= 0;
               return (
-                <Card key={p.id} className="p-4 flex items-center justify-between gap-3">
+                <Card
+                  key={p.id}
+                  className="p-4 flex items-center justify-between gap-3 shadow-[0_12px_32px_rgba(34,197,94,0.18)] hover:shadow-[0_16px_38px_rgba(34,197,94,0.26)]"
+                >
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
                       <span className="text-xs font-bold text-charcoal truncate">
@@ -121,10 +124,10 @@ export default function MarketplacePage() {
                       </span>
                       <Badge className={dt.className}>{dt.label}</Badge>
                     </div>
-                    <div className="text-[11px] text-[#637064] mt-0.5 truncate">
+                    <div className="text-[11px] text-[#354F58] mt-0.5 truncate">
                       {p.location}
                     </div>
-                    <div className="text-[10px] text-[#7c887c] mt-1 truncate">
+                    <div className="text-[10px] text-[#4F6972] mt-1 truncate">
                       {p.source} • {formatDateID(p.recorded_at)}
                     </div>
                   </div>
@@ -152,7 +155,7 @@ export default function MarketplacePage() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2 flex-1 min-w-[260px]">
             <div className="relative flex-1 max-w-xs">
-              <Search className="w-4 h-4 text-[#758476] absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-[#405B65] absolute left-3 top-1/2 -translate-y-1/2" />
               <Input
                 placeholder="Cari PO, komoditas, atau lokasi..."
                 className="pl-9 py-2 text-xs"
@@ -198,7 +201,10 @@ export default function MarketplacePage() {
             {offers.map((o) => {
               const st = PO_STATUS_STYLES[o.status] || { label: o.status_label, className: "bg-slate-100" };
               return (
-                <Card key={o.id} className="p-5 space-y-4 hover:border-agro/50 transition">
+                <Card
+                  key={o.id}
+                  className="p-5 space-y-4 hover:border-agro/50 transition shadow-[0_12px_32px_rgba(34,197,94,0.18)] hover:shadow-[0_16px_38px_rgba(34,197,94,0.26)]"
+                >
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <div className="flex items-center gap-2">
@@ -210,19 +216,19 @@ export default function MarketplacePage() {
                       <h3 className="text-base font-bold text-charcoal mt-1">
                         {o.commodity} ({o.quantity_kg} kg)
                       </h3>
-                      <div className="text-xs text-[#5d6b5e] mt-0.5">{o.buyer_name}</div>
+                      <div className="text-xs text-[#354F58] mt-0.5">{o.buyer_name}</div>
                     </div>
                     <div className="text-right">
                       <div className="text-lg font-extrabold text-forest tabular-nums">
                         {formatRupiah(o.offered_price_per_kg)}/kg
                       </div>
-                      <div className="text-[11px] text-[#637064] tabular-nums">
+                      <div className="text-[11px] text-[#354F58] tabular-nums">
                         Total {formatRupiah(o.total_value)}
                       </div>
                     </div>
                   </div>
 
-                  <div className="text-xs text-[#5d6b5e] space-y-1.5 bg-warmbg p-3 rounded-xl border border-[#e6ebe4]">
+                  <div className="text-xs text-[#354F58] space-y-1.5 bg-warmbg p-3 rounded-xl border border-[#DCE8D3]">
                     <div className="flex items-center gap-1.5">
                       <MapPin className="w-3.5 h-3.5 text-forest" />
                       <span>{o.delivery_location}</span>

@@ -14,7 +14,7 @@ from app.main import app
 from app.api.v1.harvest import _datetime_utc_iso, _estimate_route
 from app.core.database import SessionLocal
 from app.integrations import market_prices
-from app.models.entities import MarketPriceRecord
+from app.models.entities import Farm, MarketPriceRecord
 from app.services.finance_service import compute_financial_metrics
 from app.utils.formatters import utc_now
 
@@ -223,6 +223,47 @@ def test_buyer_cannot_overwrite_delivery_gps(client: TestClient):
     assert res.status_code == 403
 
 
+def test_device_weather_uses_temporary_coordinates_without_moving_farms(client: TestClient):
+    token = _login_demo(client, "FARMER")
+    headers = {"Authorization": f"Bearer {token}"}
+    with SessionLocal() as db:
+        original_coordinates = {
+            farm.id: (farm.latitude, farm.longitude)
+            for farm in db.query(Farm).all()
+        }
+
+    weather_data = {
+        "location": "Titik BMKG terdekat",
+        "latitude": -6.2,
+        "longitude": 106.8,
+        "data_type": "LIVE",
+    }
+    with patch(
+        "app.api.v1.dashboard.fetch_weather_for_location",
+        return_value=weather_data,
+    ) as fetch_weather:
+        response = client.get(
+            "/api/v1/farms/weather?lat=-6.2&lon=106.8",
+            headers=headers,
+        )
+        legacy_response = client.post(
+            "/api/v1/farms/gps",
+            headers=headers,
+            json={"latitude": -6.2, "longitude": 106.8},
+        )
+
+    assert response.status_code == 200, response.text
+    assert response.json()["weather"] == weather_data
+    assert legacy_response.status_code == 200, legacy_response.text
+    assert legacy_response.json()["location_saved"] is False
+    assert fetch_weather.call_count == 2
+    with SessionLocal() as db:
+        assert {
+            farm.id: (farm.latitude, farm.longitude)
+            for farm in db.query(Farm).all()
+        } == original_coordinates
+
+
 def test_cultivation_schedule_requires_previous_stage_and_resets_later_stages(client: TestClient):
     token = _login_demo(client, "FARMER")
     headers = {"Authorization": f"Bearer {token}"}
@@ -359,6 +400,12 @@ def test_buyer_cannot_accept_purchase_order_but_can_submit_date_counteroffer_and
     farmer_projects = client.get("/api/v1/cultivation/projects?status=ALL", headers=farmer_headers).json()
     assert farmer_projects
     private_project_id = farmer_projects[0]["id"]
+    farmer_pdf = client.get("/api/v1/reports/export/pdf", headers=farmer_headers)
+    assert farmer_pdf.status_code == 200
+    assert b"LAPORAN KEUANGAN USAHA TANI" in farmer_pdf.content
+    assert b"TOTAL BIAYA OPERASIONAL" in farmer_pdf.content
+    assert b"PENDAPATAN KOTOR" in farmer_pdf.content
+    assert b"KOMPOSISI BIAYA" in farmer_pdf.content
     assert client.get(
         f"/api/v1/finances/projection/{private_project_id}",
         headers=headers,
@@ -372,6 +419,10 @@ def test_buyer_cannot_accept_purchase_order_but_can_submit_date_counteroffer_and
     pdf = client.get("/api/v1/reports/export/pdf", headers=headers)
     assert pdf.status_code == 200
     assert pdf.content.startswith(b"%PDF-1.4")
+    assert b"LAPORAN PEMBELIAN" in pdf.content
+    assert b"PERBANDINGAN KEUANGAN" in pdf.content
+    assert b"STATUS PURCHASE ORDER" in pdf.content
+    assert b"TOTAL PURCHASE ORDER" in pdf.content
 
 
 def test_ai_uses_explicit_commodity_project_instead_of_oldest_project(client: TestClient):
@@ -426,4 +477,27 @@ def test_export_helpers_generate_xlsx_with_chart_and_pdf():
     with ZipFile(BytesIO(workbook)) as archive:
         assert "xl/charts/chart1.xml" in archive.namelist()
         assert "Laba Bersih" in archive.read("xl/charts/chart1.xml").decode("utf-8")
-    assert build_pdf(headers, rows, "Laba Bersih", 1).startswith(b"%PDF-1.4")
+    pdf = build_pdf(
+        headers,
+        rows,
+        "Laba Bersih",
+        1,
+        summary=[("Laba Bersih", "Rp 1.200.000")],
+        chart_series=[("Laba", (0.24, 0.49, 0.35))],
+        chart_data=[("Padi", [1200000])],
+        column_widths=[397, 397],
+    )
+    assert pdf.startswith(b"%PDF-1.4")
+    assert b"RINCIAN DATA KEUANGAN" in pdf
+    assert b"Rp 1.200.000" in pdf
+
+    many_rows = [[f"Proyek-{index}", index] for index in range(35)]
+    multipage_pdf = build_pdf(
+        headers,
+        many_rows,
+        "Laba Bersih",
+        1,
+        column_widths=[397, 397],
+    )
+    assert b"/Count 3" in multipage_pdf
+    assert b"Proyek-34" in multipage_pdf

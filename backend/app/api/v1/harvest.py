@@ -2,13 +2,13 @@ import csv
 import io
 import math
 from datetime import datetime, time, timedelta, timezone
-from typing import Literal, Optional
+from typing import Any, Literal, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from fastapi.responses import Response, StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
-from app.core.constants import COST_CATEGORIES, PO_STATUS_LABELS
+from app.core.constants import COST_CATEGORIES, PO_STATUS_LABELS, PROJECT_STATUS_LABELS
 from app.core.database import get_db
 from app.core.security import get_current_user, require_roles
 from app.models.entities import (
@@ -37,6 +37,7 @@ from app.utils.formatters import utc_now
 class TrackingUpdateRequest(BaseModel):
     current_lat: float = Field(ge=-90, le=90)
     current_lng: float = Field(ge=-180, le=180)
+    accuracy_m: Optional[float] = Field(default=None, gt=0, le=100_000)
     status: Optional[Literal["PICKED_UP", "IN_TRANSIT", "NEAR_DESTINATION", "DELIVERED"]] = None
     checkpoint_title: Optional[str] = "Pembaruan Lokasi GPS Kurir"
     note: Optional[str] = None
@@ -287,7 +288,7 @@ def create_delivery(
             {
                 "status": "PICKED_UP",
                 "title": f"Dijemput oleh {payload.courier_provider}",
-                "description": "Kurir aktif memancarkan lokasi GPS perjalanan.",
+                "description": "Pengiriman dimulai. Aktifkan GPS perangkat di halaman Panen & Kirim untuk membagikan posisi terkini.",
                 "lat": origin_lat,
                 "lng": origin_lng,
                 "timestamp": now_iso,
@@ -304,7 +305,7 @@ def create_delivery(
         db,
         user_id=po.buyer_id,
         title=f"🚚 Pengiriman Dimulai: {po.po_number}",
-        message=f"Pesanan dikirim melalui {delivery.courier_provider} (Resi: {delivery.tracking_code}). Pantau posisi GPS real-time di tab Panen & Kirim.",
+        message=f"Pesanan dikirim melalui {delivery.courier_provider} (Resi: {delivery.tracking_code}). Posisi GPS akan diperbarui setelah petani mengaktifkan pelacakan dari perangkatnya.",
         category="DELIVERY",
         severity="INFO",
         link_url="/harvest",
@@ -362,6 +363,7 @@ def update_delivery_tracking(
     if payload.status == "DELIVERED":
         delivery.progress_pct = 100
     events = list(delivery.tracking_events or [])
+    received_at = utc_now()
     events.append(
         {
             "status": delivery.status,
@@ -369,7 +371,9 @@ def update_delivery_tracking(
             "description": payload.note or f"Posisi kurir: {payload.current_lat:.4f}, {payload.current_lng:.4f}",
             "lat": payload.current_lat,
             "lng": payload.current_lng,
-            "timestamp": utc_now().isoformat(),
+            "accuracy_m": payload.accuracy_m,
+            "location_source": "DEVICE_GPS",
+            "timestamp": received_at.isoformat(),
         }
     )
     delivery.tracking_events = events[-500:]
@@ -380,6 +384,8 @@ def update_delivery_tracking(
         "progress_pct": delivery.progress_pct,
         "route_distance_km": delivery.route_distance_km,
         "estimated_arrival_at": _datetime_utc_iso(delivery.estimated_arrival_at),
+        "last_location_at": received_at.isoformat(),
+        "last_location_accuracy_m": payload.accuracy_m,
         "tracking_events": events,
     }
 
@@ -719,9 +725,136 @@ def export_reports_pdf(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    headers, rows, chart_column, chart_title = _report_export_data(db, current_user, project_id)
+    _, raw_rows, chart_column, _ = _report_export_data(db, current_user, project_id)
+    generated_at = utc_now().strftime("%d-%m-%Y %H:%M UTC")
+
+    def format_number(value: Any, decimals: int = 1) -> str:
+        return f"{float(value or 0):,.{decimals}f}".replace(",", "\0").replace(".", ",").replace("\0", ".")
+
+    def format_currency(value: Any) -> str:
+        return "Rp " + format_number(value, 0)
+
+    if current_user.role == "BUYER":
+        rows = [
+            [
+                row[0],
+                row[1],
+                format_number(row[2]),
+                format_currency(row[3]),
+                format_currency(row[4]),
+                row[5],
+                row[6],
+                row[7],
+                row[8],
+            ]
+            for row in raw_rows
+        ]
+        total_value = sum(float(row[4] or 0) for row in raw_rows)
+        total_quantity = sum(float(row[2] or 0) for row in raw_rows)
+        completed_count = sum(1 for row in raw_rows if row[5] == PO_STATUS_LABELS.get("COMPLETED", "COMPLETED"))
+        completion_rate = completed_count / len(raw_rows) * 100 if raw_rows else 0
+        summary = [
+            ("Total Purchase Order", str(len(raw_rows))),
+            ("Nilai Total PO", format_currency(total_value)),
+            ("Total Volume", f"{format_number(total_quantity)} kg"),
+            ("PO Selesai", f"{completed_count} ({completion_rate:.1f}%)"),
+        ]
+        sorted_orders = sorted(raw_rows, key=lambda row: float(row[4] or 0), reverse=True)
+        chart_data = [(str(row[0]), [float(row[4] or 0)]) for row in sorted_orders[:6]]
+        statuses: dict[str, float] = {}
+        for row in raw_rows:
+            statuses[str(row[5])] = statuses.get(str(row[5]), 0) + 1
+        breakdown = sorted(statuses.items(), key=lambda item: item[1], reverse=True)
+        pdf_title = "Laporan Pembelian & Pengadaan"
+        subtitle = f"Pembeli: {current_user.full_name} | Cakupan: seluruh Purchase Order akun"
+        pdf_headers = [
+            "Nomor PO", "Komoditas", "Jumlah (kg)", "Harga (Rp/kg)", "Nilai PO (Rp)",
+            "Status", "Pemasok", "Tujuan Kirim", "Target Kirim",
+        ]
+        column_widths = [80, 80, 62, 85, 90, 76, 93, 125, 103]
+        numeric_columns = {2, 3, 4}
+        chart_series = [("Nilai PO", (0.25, 0.55, 0.68))]
+        breakdown_title = "Status Purchase Order"
+        breakdown_format = "count"
+        footer_note = "Nilai merujuk pada Purchase Order yang tercatat di akun pembeli."
+    else:
+        rows = [
+            [
+                row[0],
+                row[1],
+                f"{format_number(row[2], 2)} ha",
+                f"{format_number(row[4])} kg",
+                format_currency(row[3]),
+                format_currency(row[5]),
+                format_currency(row[6]),
+                format_currency(row[7]),
+                f"{format_number(row[8])}%",
+                PROJECT_STATUS_LABELS.get(str(row[9]), str(row[9])),
+            ]
+            for row in raw_rows
+        ]
+        total_costs = sum(float(row[3] or 0) for row in raw_rows)
+        gross_revenue = sum(float(row[6] or 0) for row in raw_rows)
+        net_profit = sum(float(row[7] or 0) for row in raw_rows)
+        total_yield = sum(float(row[4] or 0) for row in raw_rows)
+        profit_margin = net_profit / gross_revenue * 100 if gross_revenue else 0
+        summary = [
+            ("Total Biaya Operasional", format_currency(total_costs)),
+            ("Pendapatan Kotor", format_currency(gross_revenue)),
+            ("Estimasi Laba Bersih", format_currency(net_profit)),
+            ("Margin Laba", f"{profit_margin:.1f}%"),
+        ]
+        sorted_projects = sorted(raw_rows, key=lambda row: float(row[6] or 0), reverse=True)
+        chart_data = [
+            (str(row[0]), [float(row[3] or 0), float(row[6] or 0)])
+            for row in sorted_projects[:6]
+        ]
+
+        cost_query = db.query(OperationalCost)
+        if current_user.role == "FARMER":
+            cost_query = cost_query.filter(OperationalCost.farmer_id == current_user.id)
+        if project_id and project_id != "ALL":
+            cost_query = cost_query.filter(OperationalCost.project_id == project_id)
+        category_totals: dict[str, float] = {}
+        for cost in cost_query.all():
+            category = COST_CATEGORIES.get(cost.category, cost.category)
+            category_totals[category] = category_totals.get(category, 0) + cost.amount
+        breakdown = sorted(category_totals.items(), key=lambda item: item[1], reverse=True)
+        pdf_title = "Laporan Keuangan Usaha Tani"
+        scope = "Semua proyek" if not project_id or project_id == "ALL" else str(raw_rows[0][0]) if raw_rows else "Proyek terpilih"
+        subtitle = f"Petani: {current_user.full_name} | Cakupan: {scope} | Total panen: {format_number(total_yield)} kg"
+        pdf_headers = [
+            "Proyek", "Komoditas", "Luas", "Panen (kg)", "Biaya (Rp)", "BEP (Rp/kg)",
+            "Pendapatan (Rp)", "Laba Bersih (Rp)", "Margin", "Status",
+        ]
+        column_widths = [130, 75, 42, 65, 82, 76, 90, 95, 52, 87]
+        numeric_columns = {2, 3, 4, 5, 6, 7, 8}
+        chart_series = [
+            ("Biaya", (0.21, 0.39, 0.47)),
+            ("Pendapatan", (0.45, 0.70, 0.42)),
+        ]
+        breakdown_title = "Komposisi Biaya"
+        breakdown_format = "currency"
+        footer_note = "Berdasarkan biaya tercatat dan proyeksi usaha. Nilai estimasi bukan laporan audit."
+
     return Response(
-        content=build_pdf(headers, rows, chart_title, chart_column),
+        content=build_pdf(
+            pdf_headers,
+            rows,
+            pdf_title,
+            chart_column,
+            subtitle=subtitle,
+            generated_at=generated_at,
+            summary=summary,
+            chart_series=chart_series,
+            chart_data=chart_data,
+            breakdown_title=breakdown_title,
+            breakdown=breakdown,
+            breakdown_format=breakdown_format,
+            column_widths=column_widths,
+            numeric_columns=numeric_columns,
+            footer_note=footer_note,
+        ),
         media_type="application/pdf",
         headers={"Content-Disposition": 'attachment; filename="laporan-panganku.pdf"'},
     )

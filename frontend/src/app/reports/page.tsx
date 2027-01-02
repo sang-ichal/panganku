@@ -84,7 +84,7 @@ export default function ReportsPage() {
       <div className="space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           {buyerRole ? (
-            <div className="text-xs text-[#637064]">Ringkasan khusus transaksi pembelian dan pengiriman Anda.</div>
+            <div className="text-xs text-[#354F58]">Ringkasan khusus transaksi pembelian dan pengiriman Anda.</div>
           ) : (
             <Select
               className="w-auto py-2 text-xs font-semibold"
@@ -105,8 +105,8 @@ export default function ReportsPage() {
             <Button variant="outline" size="sm" onClick={() => handleDownload("pdf")}>
               <Download className="w-4 h-4" /> PDF
             </Button>
-            <Button variant="ghost" size="sm" onClick={() => handleDownload("csv")}>
-              CSV
+            <Button variant="outline" size="sm" onClick={() => handleDownload("csv")}>
+              <Download className="w-4 h-4" /> CSV
             </Button>
             {!buyerRole && (
               <Button
@@ -137,30 +137,30 @@ export default function ReportsPage() {
         {/* Summary KPI Strip */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <Card className="p-5">
-            <div className="text-xs text-[#637064]">{buyerRole ? "PO Selesai" : "Tingkat Pemenuhan PO"}</div>
+            <div className="text-xs text-[#354F58]">{buyerRole ? "PO Selesai" : "Tingkat Pemenuhan PO"}</div>
             <div className="text-3xl font-extrabold text-forest tabular-nums mt-1">
               {buyerRole
                 ? `${analytics?.po_fulfillment?.completed_pos ?? 0}/${analytics?.po_fulfillment?.total_pos ?? 0}`
                 : `${analytics?.po_fulfillment?.fulfillment_rate_pct ?? 0}%`}
             </div>
-            <div className="text-xs text-[#637064] mt-1">
+            <div className="text-xs text-[#354F58] mt-1">
               {analytics?.po_fulfillment?.completed_pos ?? 0} dari{" "}
               {analytics?.po_fulfillment?.total_pos ?? 0} PO selesai
             </div>
           </Card>
           <Card className="p-5">
-            <div className="text-xs text-[#637064]">{buyerRole ? "Transaksi Dianalisis" : "Proyek Dianalisis"}</div>
+            <div className="text-xs text-[#354F58]">{buyerRole ? "Transaksi Dianalisis" : "Proyek Dianalisis"}</div>
             <div className="text-3xl font-extrabold text-charcoal tabular-nums mt-1">
               {buyerRole ? analytics?.buyer_orders?.length ?? 0 : analytics?.project_performance?.length ?? 0}
             </div>
-            <div className="text-xs text-[#637064] mt-1">{buyerRole ? "Seluruh PO akun pembeli" : "Aktif & historis tercatat"}</div>
+            <div className="text-xs text-[#354F58] mt-1">{buyerRole ? "Seluruh PO akun pembeli" : "Aktif & historis tercatat"}</div>
           </Card>
           <Card className="p-5">
-            <div className="text-xs text-[#637064]">{buyerRole ? "Pengiriman Dipantau" : "Snapshot Tersimpan"}</div>
+            <div className="text-xs text-[#354F58]">{buyerRole ? "Pengiriman Dipantau" : "Snapshot Tersimpan"}</div>
             <div className="text-3xl font-extrabold text-charcoal tabular-nums mt-1">
               {buyerRole ? analytics?.buyer_deliveries?.length ?? 0 : analytics?.snapshots?.length ?? 0}
             </div>
-            <div className="text-xs text-[#637064] mt-1">{buyerRole ? "Pengiriman tertaut dengan akun Anda" : "Riwayat laporan di database"}</div>
+            <div className="text-xs text-[#354F58] mt-1">{buyerRole ? "Pengiriman tertaut dengan akun Anda" : "Riwayat laporan di database"}</div>
           </Card>
         </div>
 
@@ -173,17 +173,17 @@ export default function ReportsPage() {
             <div className="h-64">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={buyerRole ? analytics?.buyer_orders || [] : analytics?.project_performance || []}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e9ede7" />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#DCE8D3" />
                   <XAxis dataKey={buyerRole ? "po_number" : "short_name"} tick={{ fontSize: 11 }} />
                   <YAxis tickFormatter={(v) => `${Math.round(v / 1_000_000)}jt`} tick={{ fontSize: 11 }} />
                   <Tooltip formatter={(v: any) => formatRupiah(Number(v))} />
                   {buyerRole ? (
-                    <Bar dataKey="total_value" name="Nilai PO" fill="#B9F227" radius={[6, 6, 0, 0]} />
+                    <Bar dataKey="total_value" name="Nilai PO" fill="#CAFFA6" radius={[6, 6, 0, 0]} />
                   ) : (
                     <>
-                      <Bar dataKey="total_costs" name="Biaya" fill="#B9F227" radius={[6, 6, 0, 0]} />
-                      <Bar dataKey="gross_revenue" name="Pendapatan" fill="#5E8B18" radius={[6, 6, 0, 0]} />
-                      <Bar dataKey="net_profit" name="Laba Bersih" fill="#17382D" radius={[6, 6, 0, 0]} />
+                      <Bar dataKey="total_costs" name="Biaya" fill="#CAFFA6" radius={[6, 6, 0, 0]} />
+                      <Bar dataKey="gross_revenue" name="Pendapatan" fill="#A9E0F1" radius={[6, 6, 0, 0]} />
+                      <Bar dataKey="net_profit" name="Laba Bersih" fill="#204654" radius={[6, 6, 0, 0]} />
                     </>
                   )}
                 </BarChart>
@@ -205,16 +205,16 @@ export default function ReportsPage() {
                       }, {})).map(([status, count]) => ({ name: status, count }))
                     : analytics?.yield_comparison || []}
                 >
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e9ede7" />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#DCE8D3" />
                   <XAxis dataKey="name" tick={{ fontSize: 11 }} />
                   <YAxis tick={{ fontSize: 11 }} />
                   <Tooltip />
                   {buyerRole ? (
-                    <Bar dataKey="count" name="Jumlah pesanan" fill="#B9F227" radius={[6, 6, 0, 0]} />
+                    <Bar dataKey="count" name="Jumlah pesanan" fill="#A9E0F1" radius={[6, 6, 0, 0]} />
                   ) : (
                     <>
-                      <Bar dataKey="estimasi_kg" name="Estimasi (kg)" fill="#B9F227" radius={[6, 6, 0, 0]} />
-                      <Bar dataKey="aktual_kg" name="Aktual (kg)" fill="#17382D" radius={[6, 6, 0, 0]} />
+                      <Bar dataKey="estimasi_kg" name="Estimasi (kg)" fill="#A9E0F1" radius={[6, 6, 0, 0]} />
+                      <Bar dataKey="aktual_kg" name="Aktual (kg)" fill="#204654" radius={[6, 6, 0, 0]} />
                     </>
                   )}
                 </BarChart>
@@ -225,13 +225,13 @@ export default function ReportsPage() {
 
         {/* Snapshots / buyer transactions table */}
         <Card className="overflow-hidden">
-          <div className="p-5 border-b border-[#e8ece5] flex items-center gap-2">
+          <div className="p-5 border-b border-[#DCE8D3] flex items-center gap-2">
             <FileBarChart className="w-4 h-4 text-forest" />
             <h3 className="text-sm font-bold">{buyerRole ? "Riwayat Pembelian Anda" : "Riwayat Snapshot Laporan Keuangan"}</h3>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-warmbg text-[#5d6b5e] border-b border-[#e3e8e0]">
+              <thead className="bg-warmbg text-[#354F58] border-b border-[#DCE8D3]">
                 {buyerRole ? (
                   <tr>
                     <th className="py-3 px-5 font-semibold">PO</th>
@@ -254,7 +254,7 @@ export default function ReportsPage() {
                   </tr>
                 )}
               </thead>
-              <tbody className="divide-y divide-[#edf0ea]">
+              <tbody className="divide-y divide-[#E8F0E1]">
                 {buyerRole ? (analytics?.buyer_orders || []).map((po: any) => (
                   <tr key={po.id}>
                     <td className="py-3 px-5 font-mono font-semibold">{po.po_number}</td>

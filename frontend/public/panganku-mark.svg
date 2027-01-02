@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="PANGANKU">
-  <rect width="128" height="128" rx="28" fill="#103b25"/>
-  <path d="M47 110V54a30 30 0 0 1 30-30h15a21 21 0 0 1 0 42H76" fill="none" stroke="#fff7dc" stroke-linecap="round" stroke-linejoin="round" stroke-width="15"/>
-  <path d="M49 42C32 41 20 29 17 12c18 1 31 10 36 26" fill="#c4ed83"/>
-  <path d="M62 38C63 20 76 8 95 7c-2 18-12 30-29 34" fill="#c4ed83"/>
-  <path d="M61 77c11-18 27-26 49-27-7 22-22 35-46 39-7 1-11-5-3-12Z" fill="#c4ed83"/>
+  <rect width="128" height="128" rx="28" fill="#204654"/>
+  <path d="M47 110V54a30 30 0 0 1 30-30h15a21 21 0 0 1 0 42H76" fill="none" stroke="#F7F9E1" stroke-linecap="round" stroke-linejoin="round" stroke-width="15"/>
+  <path d="M49 42C32 41 20 29 17 12c18 1 31 10 36 26" fill="#CAFFA6"/>
+  <path d="M62 38C63 20 76 8 95 7c-2 18-12 30-29 34" fill="#A9E0F1"/>
+  <path d="M61 77c11-18 27-26 49-27-7 22-22 35-46 39-7 1-11-5-3-12Z" fill="#CAFFA6"/>
 </svg>

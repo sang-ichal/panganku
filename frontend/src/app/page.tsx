@@ -52,20 +52,26 @@ export default function HomePage() {
   };
 
   return (
-    <div className="min-h-screen bg-warmbg text-charcoal">
-      {/* Top Navbar */}
-      <header className="sticky top-0 z-30 bg-warmbg/90 backdrop-blur border-b border-[#e2e7df]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-2.5">
-            <Image src="/panganku-mark.svg" alt="PANGANKU" width={38} height={38} className="rounded-xl" />
-            <div>
-              <span className="font-extrabold text-forest text-lg tracking-tight block leading-none">
-                PANGANKU
-              </span>
-              <span className="text-[10px] text-[#5d6b5e] font-medium">
-                Agricultural Business Intelligence
-              </span>
-            </div>
+    <div className="relative isolate min-h-screen bg-warmbg text-charcoal">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 -z-10 bg-cover bg-center bg-no-repeat opacity-70"
+        style={{ backgroundImage: "url('/landing-bg.jpg')" }}
+      />
+      {/* Top Floating Liquid Glass Navbar */}
+      <header className="sticky top-3 z-30 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-3">
+        <div className="rounded-2xl liquid-glass-nav px-4 sm:px-6 py-3 flex items-center justify-between">
+          <Link href="/" className="flex flex-col items-start gap-0.5">
+            <Image
+              src="/panganku-logo-dark.png"
+              alt="PANGANKU"
+              width={190}
+              height={50}
+              className="h-[50px] w-[190px] object-contain"
+            />
+            <span className="text-[10px] text-[#354F58] font-medium">
+              Agricultural Business Intelligence
+            </span>
           </Link>
           <div className="flex items-center gap-2">
             <Link href="/login">
@@ -80,8 +86,8 @@ export default function HomePage() {
 
       {/* Hero Section */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-14 pb-16 lg:pt-20 lg:pb-24">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-          <div className="lg:col-span-7 space-y-6">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-stretch">
+          <div className="lg:col-span-7 space-y-6 rounded-[1.75rem] liquid-glass p-6 sm:p-8 animate-liquid-content">
             <div className="inline-flex items-center gap-2 rounded-full bg-forest-50 border border-forest-100 px-3.5 py-1.5 text-xs font-semibold text-forest">
               <Bot className="w-3.5 h-3.5" />
               Platform Bisnis Pertanian & Kolaborasi Human-AI
@@ -90,7 +96,7 @@ export default function HomePage() {
               Growing with Data,{" "}
               <span className="text-agro">Harvesting with Certainty.</span>
             </h1>
-            <p className="text-base sm:text-lg text-[#4c5b4e] leading-relaxed max-w-2xl">
+            <p className="text-base sm:text-lg text-[#2B4650] leading-relaxed max-w-2xl">
               PANGANKU membantu petani merencanakan biaya operasional, memantau
               kondisi tanaman cabai, menganalisis harga pasar, dan mengelola{" "}
               <strong>Purchase Order (PO)</strong> bersama agen AI yang dapat
@@ -122,7 +128,7 @@ export default function HomePage() {
               </Link>
             </div>
 
-            <div className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-2 text-xs text-[#5d6b5e]">
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-2 text-xs text-[#354F58]">
               <span className="flex items-center gap-1.5">
                 <CheckCircle2 className="w-4 h-4 text-agro" /> 24 Backend AI Tools Nyata
               </span>
@@ -135,10 +141,9 @@ export default function HomePage() {
             </div>
           </div>
 
-          {/* Preview Card */}
+          {/* AI analysis preview */}
           <div className="lg:col-span-5">
-            <Card className="relative overflow-hidden p-6 bg-[#111a14] text-white border-[#111a14] shadow-xl space-y-5">
-              <span aria-hidden="true" className="pointer-events-none absolute -right-3 -top-10 text-[8rem] leading-none font-black text-white/[0.04]">Rp</span>
+            <Card className="relative h-full overflow-hidden p-6 liquid-glass-dark text-white space-y-5">
               <div className="flex items-center justify-between">
                 <div>
                   <div className="text-[11px] text-limefresh-300 font-semibold uppercase tracking-wider">
@@ -192,14 +197,29 @@ export default function HomePage() {
         </div>
       </section>
 
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed right-4 bottom-[calc(1.25rem+env(safe-area-inset-bottom))] z-20 sm:right-6 sm:bottom-6"
+      >
+        <span className="absolute inset-4 rounded-full bg-limefresh/45 blur-lg" />
+        <Image
+          src="/panganku-mascot.png"
+          alt=""
+          width={160}
+          height={160}
+          className="relative h-28 w-28 object-contain drop-shadow-lg sm:h-36 sm:w-36"
+          priority
+        />
+      </div>
+
       {/* Workflow Strip */}
-      <section className="border-t border-[#e2e7df] bg-white/80 py-16">
+      <section className="border-t border-[#DCE8D3] bg-white/80 py-16">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="max-w-2xl mb-10">
             <h2 className="text-2xl font-extrabold text-charcoal">
               Satu Ekosistem Bisnis Pertanian dari Tanam hingga Kirim
             </h2>
-            <p className="text-sm text-[#5d6b5e] mt-2">
+            <p className="text-sm text-[#354F58] mt-2">
               Menyatukan perhitungan biaya, monitoring tanaman, perbandingan harga pasar,
               negosiasi PO, dan keputusan berbantuan AI.
             </p>
@@ -213,12 +233,12 @@ export default function HomePage() {
                     <div className="w-9 h-9 rounded-xl bg-forest-50 text-forest flex items-center justify-center">
                       <Icon className="w-5 h-5" />
                     </div>
-                    <span className="text-xs font-mono font-bold text-[#8a988a]">
+                    <span className="text-xs font-mono font-bold text-[#49636B]">
                       0{idx + 1}
                     </span>
                   </div>
                   <h3 className="text-sm font-bold text-charcoal">{s.title}</h3>
-                  <p className="text-xs text-[#5d6b5e] mt-1.5 leading-relaxed">
+                  <p className="text-xs text-[#354F58] mt-1.5 leading-relaxed">
                     {s.desc}
                   </p>
                 </Card>
@@ -229,15 +249,19 @@ export default function HomePage() {
       </section>
 
       {/* Footer */}
-      <footer className="border-t border-[#e2e7df] py-8">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#5d6b5e]">
-          <div className="flex items-center gap-2">
-            <TrendingUp className="w-4 h-4 text-forest" />
-            <span>
-              <strong>PANGANKU</strong> — Tech League GDG on Campus IPB University 2026
-            </span>
+      <footer className="relative z-10 py-6">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="rounded-2xl liquid-glass-nav px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs sm:text-sm text-forest-800">
+            <div className="flex items-center gap-2 text-center sm:text-left">
+              <TrendingUp className="w-4 h-4 text-forest shrink-0" />
+              <span>
+                <strong className="font-extrabold">PANGANKU</strong> — Tech League GDG on Campus IPB University 2026
+              </span>
+            </div>
+            <div className="text-center sm:text-right font-medium text-[#2B4650]">
+              Menggunakan data sintetis/contoh untuk demonstrasi & evaluasi.
+            </div>
           </div>
-          <div>Menggunakan data sintetis/contoh untuk demonstrasi & evaluasi.</div>
         </div>
       </footer>
     </div>

@@ -7,7 +7,7 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 1,
   viewportFit: "cover",
-  themeColor: "#174B35",
+  themeColor: "#204654",
 };
 
 export const metadata: Metadata = {
@@ -24,11 +24,8 @@ export const metadata: Metadata = {
     telephone: false,
   },
   icons: {
-    icon: [
-      { url: "/panganku-mark.svg", type: "image/svg+xml" },
-      { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
-    ],
-    shortcut: [{ url: "/panganku-mark.svg", type: "image/svg+xml" }],
+    icon: [{ url: "/panganku-main-symbol.png", type: "image/png" }],
+    shortcut: [{ url: "/panganku-main-symbol.png", type: "image/png" }],
     apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
   },
 };

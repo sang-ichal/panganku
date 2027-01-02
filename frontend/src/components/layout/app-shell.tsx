@@ -53,7 +53,7 @@ export function AppShell({
   subtitle,
   children,
 }: {
-  title?: string;
+  title?: React.ReactNode;
   subtitle?: string;
   children: React.ReactNode;
 }) {
@@ -125,6 +125,7 @@ export function AppShell({
   }
 
   const navItems = user.role === "BUYER" ? BUYER_NAV : FARMER_NAV;
+  const isAiAssistantPage = pathname.replace(/\/+$/, "") === "/ai-assistant";
   const mobileItems = [
     navItems[0],
     navItems[1],
@@ -132,7 +133,6 @@ export function AppShell({
     { href: "/notifications", label: "Notif", icon: Bell },
     { href: "/settings", label: "Akun", icon: Settings },
   ];
-
   const handleLogout = () => {
     clearSession();
     router.push("/login");
@@ -140,36 +140,39 @@ export function AppShell({
 
   return (
     <div className="min-h-screen flex">
-      {/* Desktop Frosted Forest Sidebar */}
-      <aside className="hidden lg:flex flex-col w-64 bg-forest/95 backdrop-blur-2xl text-white sticky top-0 h-screen shrink-0 border-r border-white/15 shadow-2xl">
-        <Link href="/dashboard" className="flex items-center gap-3 px-6 py-5 border-b border-white/10">
-          <Image src="/panganku-mark.svg" alt="PANGANKU" width={40} height={40} className="rounded-xl" />
-          <div>
-            <div className="text-base font-extrabold tracking-tight leading-none">
-              PANGANKU
-            </div>
-            <div className="text-[10px] text-white/70 mt-1 font-medium">
-              Pangan tumbuh bersama
-            </div>
-          </div>
+      {/* Desktop Floating Liquid Glass Sidebar */}
+      <aside className="hidden lg:flex flex-col w-64 m-3 rounded-[1.75rem] liquid-glass-sidebar text-white sticky top-3 h-[calc(100vh-1.5rem)] shrink-0 z-30">
+        <Link
+          href="/dashboard"
+          className="flex items-center justify-center px-5 py-2 border-b border-white/10"
+        >
+          <Image
+            src="/panganku-sidebar-logo.png"
+            alt="PANGANKU"
+            width={3217}
+            height={837}
+            className="h-[50px] w-full translate-y-[2px] object-contain"
+          />
         </Link>
 
         <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-1">
           {navItems.map((item) => {
             const Icon = item.icon;
+            const currentPath = pathname.replace(/\/+$/, "") || "/";
             const active =
-              pathname === item.href ||
-              (item.href !== "/dashboard" && pathname.startsWith(item.href));
+              currentPath === item.href ||
+              (item.href !== "/dashboard" && currentPath.startsWith(item.href));
             const isNotif = item.href === "/notifications";
             return (
               <Link
                 key={item.href}
                 href={item.href}
+                aria-label={item.href === "/ai-assistant" ? "Asisten AI" : undefined}
                 className={cn(
-                  "flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all",
+                  "flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-sm font-medium transition-all duration-300 ease-out active:scale-[0.98]",
                   active
-                    ? "bg-limefresh text-forest-800 font-semibold shadow-sm"
-                    : "text-white/80 hover:bg-white/10 hover:text-white"
+                    ? "liquid-btn-primary text-forest-800 font-semibold"
+                    : "text-white/80 hover:bg-white/12 hover:text-white hover:translate-x-0.5"
                 )}
               >
                 <div className="relative shrink-0">
@@ -179,9 +182,29 @@ export function AppShell({
                   )}
                 </div>
                 <span className="truncate">{item.label}</span>
-                {item.href === "/ai-assistant" && !active && (
-                  <span className="ml-auto text-[10px] px-1.5 py-0.5 rounded-full bg-white/15 text-limefresh-300 font-semibold">
-                    AI
+                {item.href === "/ai-assistant" && (
+                  <span className="relative ml-auto flex h-8 w-8 shrink-0 items-center justify-center">
+                    <span
+                      aria-hidden="true"
+                      className={`absolute inset-0 rounded-full blur-md ${
+                        active ? "bg-amber-100/40" : "bg-limefresh/35"
+                      }`}
+                    />
+                    <Image
+                      src={
+                        active
+                          ? "/panganku-ai-sidebar-badge-active.png"
+                          : "/panganku-ai-sidebar-badge.png"
+                      }
+                      alt="Ikon Asisten AI"
+                      width={32}
+                      height={32}
+                      className={`relative h-8 w-8 rounded-md object-contain ${
+                        active
+                          ? "drop-shadow-[0_0_5px_rgba(132,255,102,0.45)]"
+                          : "drop-shadow-[0_0_4px_rgba(190,255,150,0.3)]"
+                      }`}
+                    />
                   </span>
                 )}
                 {isNotif && unreadCount > 0 && (
@@ -196,7 +219,7 @@ export function AppShell({
 
         <div className="p-4 border-t border-white/10">
           {user.is_demo && (
-            <div className="mb-3 rounded-xl bg-white/10 backdrop-blur px-3 py-2 text-[11px] text-limefresh-300 font-medium border border-white/10">
+            <div className="mb-3 rounded-xl bg-skyfresh/15 backdrop-blur px-3 py-2 text-[11px] text-limefresh font-medium border border-skyfresh/25">
               Mode Demo Aktif — {user.role === "FARMER" ? "Akun Petani" : "Akun Pembeli"}
             </div>
           )}
@@ -222,19 +245,88 @@ export function AppShell({
       </aside>
 
       {/* Main Content Area */}
-      <div className="flex-1 flex flex-col min-w-0 pb-[calc(5.25rem+env(safe-area-inset-bottom))] lg:pb-0">
-        {/* Frosted Glass Top Bar */}
-        <header className="sticky top-0 z-30 bg-white/65 backdrop-blur-xl border-b border-white/70 shadow-sm px-4 lg:px-8 pt-[calc(0.875rem+env(safe-area-inset-top))] pb-3.5 flex items-center justify-between gap-4">
+      <div className="relative isolate flex-1 flex flex-col min-w-0 pb-[calc(5.75rem+env(safe-area-inset-bottom))] lg:pb-0">
+        {(pathname === "/dashboard" || pathname === "/dashboard/") && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none fixed inset-0 -z-10 bg-cover bg-center bg-no-repeat opacity-70"
+            style={{ backgroundImage: "url('/dashboard-reports-bg.jpg')" }}
+          />
+        )}
+        {(pathname === "/marketplace" || pathname === "/marketplace/") && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none fixed inset-0 -z-10 bg-[#F7F9E1] bg-cover bg-center bg-no-repeat opacity-60"
+            style={{ backgroundImage: "url('/marketplace-bg.jpg')" }}
+          />
+        )}
+        {(pathname === "/purchase-orders" || pathname === "/purchase-orders/") && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none fixed inset-0 -z-10 bg-[#F7F9E1] bg-cover bg-center bg-no-repeat opacity-50"
+            style={{ backgroundImage: "url('/purchase-orders-bg.jpg')" }}
+          />
+        )}
+        {(pathname === "/reports" || pathname === "/reports/") && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none fixed inset-0 -z-10 bg-cover bg-center bg-no-repeat opacity-70"
+            style={{ backgroundImage: "url('/dashboard-reports-bg.jpg')" }}
+          />
+        )}
+        {(pathname === "/notifications" || pathname === "/notifications/") && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none fixed inset-0 -z-10 bg-cover bg-center bg-no-repeat opacity-60"
+            style={{ backgroundImage: "url('/notifications-bg.jpg')" }}
+          />
+        )}
+        {(pathname === "/ai-assistant" || pathname === "/ai-assistant/") && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none fixed inset-0 -z-10 bg-cover bg-center bg-no-repeat opacity-50"
+            style={{ backgroundImage: "url('/ai-assistant-scene-bg.jpg')" }}
+          />
+        )}
+        {pathname.startsWith("/cultivation") && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none fixed inset-0 -z-10 bg-cover bg-center bg-no-repeat opacity-60"
+            style={{ backgroundImage: "url('/cultivation-bg.jpg')" }}
+          />
+        )}
+        {pathname.startsWith("/finances") && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none fixed inset-0 -z-10 bg-cover bg-center bg-no-repeat opacity-60"
+            style={{ backgroundImage: "url('/finances-bg.jpg')" }}
+          />
+        )}
+        {(pathname === "/harvest" || pathname === "/harvest/") && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none fixed inset-0 -z-10 bg-cover bg-center bg-no-repeat opacity-60"
+            style={{ backgroundImage: "url('/harvest-bg.jpg')" }}
+          />
+        )}
+        {/* Floating Liquid Glass Top Bar */}
+        <header className="sticky top-3 z-30 mx-3 lg:mx-6 mt-3 rounded-2xl liquid-glass-nav px-4 lg:px-6 py-3 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
             <Link href="/dashboard" className="lg:hidden shrink-0">
-              <Image src="/panganku-mark.svg" alt="PANGANKU" width={32} height={32} className="rounded-lg" />
+              <Image
+                src="/panganku-main-symbol.png"
+                alt="PANGANKU"
+                width={32}
+                height={32}
+                className="rounded-lg bg-forest-800 p-0.5 shadow-sm"
+              />
             </Link>
             <div className="min-w-0">
               <h1 className="text-base lg:text-xl font-bold text-charcoal truncate">
                 {title || "PANGANKU"}
               </h1>
               {subtitle && (
-                <p className="text-xs text-[#4f5e50] truncate hidden sm:block">
+                <p className="text-xs text-[#354F58] truncate hidden sm:block">
                   {subtitle}
                 </p>
               )}
@@ -242,21 +334,35 @@ export function AppShell({
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            <Link
-              href="/ai-assistant"
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-forest/10 text-forest border border-forest/15 hover:bg-forest/15 backdrop-blur text-xs font-semibold transition"
-            >
-              <Bot className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Tanya PANGANKU AI</span>
-            </Link>
+            {!isAiAssistantPage && (
+              <Link
+                href="/ai-assistant"
+                className="inline-flex items-center gap-1.5 pl-1 pr-3.5 py-1 rounded-full liquid-btn-primary text-xs font-semibold"
+              >
+                <span className="relative flex h-8 w-8 shrink-0 items-center justify-center">
+                  <span
+                    aria-hidden="true"
+                    className="absolute inset-1 rounded-full bg-limefresh/55 blur-md"
+                  />
+                  <Image
+                    src="/panganku-ai-profile.jpg"
+                    alt="PANGANKU AI"
+                    width={32}
+                    height={32}
+                    className="relative h-8 w-8 rounded-full bg-white object-contain drop-shadow-lg"
+                  />
+                </span>
+                <span className="hidden sm:inline">Tanya PANGANKU AI</span>
+              </Link>
+            )}
             <Link
               href="/notifications"
               aria-label="Notifikasi"
-              className="relative p-2 rounded-xl bg-white/80 border border-white/90 text-charcoal hover:bg-white shadow-sm transition"
+              className="relative p-2.5 rounded-full liquid-btn-outline text-forest"
             >
               <Bell className="w-4 h-4" />
               {unreadCount > 0 && (
-                <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center shadow animate-pulse">
+                <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center shadow animate-pulse">
                   {unreadCount > 9 ? "9+" : unreadCount}
                 </span>
               )}
@@ -264,24 +370,27 @@ export function AppShell({
           </div>
         </header>
 
-        <main className="flex-1 p-4 lg:p-8 max-w-[1440px] w-full mx-auto">
+        <main className="flex-1 p-4 lg:p-6 max-w-[1440px] w-full mx-auto animate-liquid-content">
           {children}
         </main>
       </div>
 
-      {/* Mobile Frosted Bottom Navigation */}
-      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/80 backdrop-blur-xl border-t border-white/80 px-2 pt-1.5 pb-[calc(0.375rem+env(safe-area-inset-bottom))] flex justify-around shadow-lg">
+      {/* Mobile Floating Liquid Glass Bottom Dock */}
+      <nav className="lg:hidden fixed bottom-[calc(0.5rem+env(safe-area-inset-bottom))] inset-x-3 z-40 rounded-2xl liquid-glass-nav px-2 py-1.5 flex justify-around">
         {mobileItems.map((item) => {
           const Icon = item.icon;
-          const active = pathname === item.href || (item.href !== "/dashboard" && pathname.startsWith(item.href));
+          const currentPath = pathname.replace(/\/+$/, "") || "/";
+          const active =
+            currentPath === item.href ||
+            (item.href !== "/dashboard" && currentPath.startsWith(item.href));
           const isNotif = item.href === "/notifications";
           return (
             <Link
               key={item.href}
               href={item.href}
               className={cn(
-                "relative flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-[10px] font-semibold transition",
-                active ? "text-forest bg-forest/10" : "text-[#5c6b5d]"
+                "relative flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl text-[10px] font-semibold transition-all duration-200 active:scale-95",
+                active ? "liquid-btn-primary text-forest" : "text-[#354F58] hover:bg-white/40"
               )}
             >
               <div className="relative">

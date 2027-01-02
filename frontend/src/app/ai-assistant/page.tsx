@@ -1,6 +1,7 @@
 "use client";
 
 import { Fragment, type ReactNode, Suspense, useEffect, useRef, useState } from "react";
+import Image from "next/image";
 import { useSearchParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -91,7 +92,7 @@ function renderInlineMarkdown(text: string) {
     }
     if (part.startsWith("*") && part.endsWith("*") && part.length > 2) {
       return (
-        <em key={index} className="italic text-[#3b4b3d]">
+        <em key={index} className="italic text-[#233E48]">
           {part.slice(1, -1)}
         </em>
       );
@@ -116,7 +117,7 @@ function renderAssistantMarkdown(content: string) {
 
     // Horizontal rule
     if (/^([-*_]){3,}$/.test(trimmed)) {
-      blocks.push(<hr key={`hr-${i}`} className="my-2.5 border-[#dde4da]" />);
+      blocks.push(<hr key={`hr-${i}`} className="my-2.5 border-[#DCE8D3]" />);
       i += 1;
       continue;
     }
@@ -149,7 +150,7 @@ function renderAssistantMarkdown(content: string) {
       blocks.push(
         <blockquote
           key={`bq-${i}`}
-          className="border-l-2 border-agro bg-forest-50/70 pl-3 py-1.5 rounded-r-lg text-[#3b4b3d]"
+          className="border-l-2 border-agro bg-forest-50/70 pl-3 py-1.5 rounded-r-lg text-[#233E48]"
         >
           {quoteLines.map((ql, idx) => (
             <p key={idx} className="leading-relaxed">
@@ -219,7 +220,7 @@ function renderAssistantMarkdown(content: string) {
         i += 1;
       }
       blocks.push(
-        <div key={`tbl-${i}`} className="overflow-x-auto my-1.5 rounded-lg border border-[#dce3d9]">
+        <div key={`tbl-${i}`} className="overflow-x-auto my-1.5 rounded-lg border border-[#DCE8D3]">
           <table className="w-full text-left text-[11px]">
             <thead className="bg-forest-50 text-forest">
               <tr>
@@ -230,7 +231,7 @@ function renderAssistantMarkdown(content: string) {
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#e8ece5] bg-white">
+            <tbody className="divide-y divide-[#DCE8D3] bg-white">
               {rows.map((r, rIdx) => (
                 <tr key={rIdx}>
                   {r.map((c, cIdx) => (
@@ -267,12 +268,24 @@ function renderAssistantMarkdown(content: string) {
   return <div className="space-y-2">{blocks}</div>;
 }
 
+function AIAssistantHeaderLogo() {
+  return (
+    <Image
+      src="/panganku-ai-wordmark-dark.png"
+      alt="PANGANKU AI"
+      width={1735}
+      height={417}
+      className="h-[57px] w-auto max-w-full object-contain"
+    />
+  );
+}
+
 export default function AIAssistantPage() {
   return (
     <Suspense
       fallback={
-        <AppShell title="PANGANKU AI — Asisten Bisnis Pertanian">
-          <Card className="p-8 text-center text-sm text-[#5d6b5e]">Memuat workspace AI...</Card>
+        <AppShell title={<AIAssistantHeaderLogo />}>
+          <Card className="p-8 text-center text-sm text-[#354F58]">Memuat workspace AI...</Card>
         </AppShell>
       }
     >
@@ -414,7 +427,7 @@ function AIAssistantContent() {
 
   return (
     <AppShell
-      title="PANGANKU AI — Asisten Bisnis Pertanian"
+      title={<AIAssistantHeaderLogo />}
       subtitle={
         isBuyer
           ? "Evaluasi harga PO dibanding pasar, pantau pesanan & pasokan komoditas, cuaca sentra produksi, dan berita pangan terkini."
@@ -496,16 +509,26 @@ function AIAssistantContent() {
           {/* Messages Panel */}
           <Card className="p-5 min-h-[340px] max-h-[520px] overflow-y-auto space-y-4">
             {messages.length === 0 ? (
-              <div className="py-10 text-center space-y-2">
-                <div className="w-12 h-12 rounded-2xl bg-forest text-limefresh flex items-center justify-center mx-auto shadow-md">
-                  <Sparkles className="w-6 h-6" />
+              <div className="py-8 text-center space-y-2.5">
+                <div className="relative mx-auto w-32 h-32 flex items-center justify-center">
+                  <span
+                    aria-hidden="true"
+                    className="absolute inset-2 rounded-full bg-gradient-to-tr from-limefresh/55 via-skyfresh/45 to-transparent blur-sm"
+                  />
+                  <Image
+                    src="/panganku-mascot.png"
+                    alt="Maskot PANGANKU"
+                    width={128}
+                    height={128}
+                    className="relative w-32 h-32 object-contain drop-shadow-md"
+                  />
                 </div>
                 <h3 className="text-sm font-bold text-charcoal">
                   {isBuyer
                     ? "Siap Membantu Analisis Pembelian & Pasokan Anda"
                     : "Siap Menganalisis Masalah Bisnis Pertanian Anda"}
                 </h3>
-                <p className="text-xs text-[#4f5e50] max-w-md mx-auto leading-relaxed">
+                <p className="text-xs text-[#2F4A54] max-w-md mx-auto leading-relaxed">
                   {isBuyer
                     ? "Pilih contoh pertanyaan pembeli di atas, atau klik Tanya AI dari kartu PO / Marketplace untuk mengevaluasi harga pasar dan pasokan."
                     : "Klik tombol Tanya AI langsung dari kartu PO, Proyek, atau Marketplace — atau ketik pertanyaan di bawah."}
@@ -515,13 +538,22 @@ function AIAssistantContent() {
               messages.map((m) => (
                 <div
                   key={m.id}
-                  className={`flex ${m.role === "USER" ? "justify-end" : "justify-start"}`}
+                  className={`flex items-end gap-2.5 ${m.role === "USER" ? "justify-end" : "justify-start"}`}
                 >
+                  {m.role === "ASSISTANT" && (
+                    <Image
+                      src="/panganku-mascot-avatar.png"
+                      alt="PANGANKU AI"
+                      width={32}
+                      height={32}
+                      className="w-8 h-8 rounded-full bg-limefresh/45 border border-[#DCE8D3] object-cover shrink-0 shadow-sm"
+                    />
+                  )}
                   <div
-                    className={`max-w-[90%] rounded-2xl px-4 py-3 text-xs leading-relaxed ${
+                    className={`max-w-[85%] rounded-2xl px-4 py-3 text-xs leading-relaxed ${
                       m.role === "USER"
                         ? "bg-forest text-white shadow-sm"
-                        : "bg-white/85 border border-white text-charcoal space-y-3 shadow-sm"
+                        : "bg-white/90 border border-[#DCE8D3] text-charcoal space-y-3 shadow-sm"
                     }`}
                   >
                     {m.role === "USER" ? (
@@ -533,19 +565,19 @@ function AIAssistantContent() {
                     {m.role === "ASSISTANT" &&
                       m.structured_data?.external_news &&
                       m.structured_data.external_news.length > 0 && (
-                        <div className="space-y-2 pt-2 border-t border-[#dde4da]">
+                        <div className="space-y-2 pt-2 border-t border-[#DCE8D3]">
                           {m.structured_data.external_news.slice(0, 3).map((article, index) => (
                             <a
                               key={`${article.link}-${index}`}
                               href={article.link}
                               target="_blank"
                               rel="noreferrer"
-                              className="block rounded-lg bg-warmbg/80 border border-[#e6ebe4] px-3 py-2 hover:border-agro transition"
+                              className="block rounded-lg bg-warmbg/80 border border-[#DCE8D3] px-3 py-2 hover:border-agro transition"
                             >
                               <div className="text-[11px] font-semibold text-charcoal leading-snug">
                                 {article.title}
                               </div>
-                              <div className="text-[10px] text-[#637064] mt-1">
+                              <div className="text-[10px] text-[#354F58] mt-1">
                                 Sumber: {article.source || "Google News"}
                               </div>
                             </a>
@@ -554,10 +586,10 @@ function AIAssistantContent() {
                       )}
 
                     {m.structured_data?.metrics && m.structured_data.metrics.length > 0 && (
-                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-2 border-t border-[#dde4da]">
+                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-2 border-t border-[#DCE8D3]">
                         {m.structured_data.metrics.map((met) => (
-                          <div key={met.label} className="bg-warmbg/80 rounded-xl p-2.5 border border-[#e6ebe4]">
-                            <div className="text-[10px] text-[#637064]">{met.label}</div>
+                          <div key={met.label} className="bg-warmbg/80 rounded-xl p-2.5 border border-[#DCE8D3]">
+                            <div className="text-[10px] text-[#354F58]">{met.label}</div>
                             <div className="text-xs font-extrabold text-forest tabular-nums mt-0.5">
                               {met.value}
                             </div>
@@ -614,7 +646,7 @@ function AIAssistantContent() {
               Gerbang Persetujuan Manusia (Human-in-the-Loop)
             </h3>
             {approvals.length === 0 ? (
-              <Card className="p-4 text-xs text-[#5d6b5e]">
+              <Card className="p-4 text-xs text-[#354F58]">
                 Belum ada permintaan persetujuan tertunda. Tanyakan analisis PO atau ajukan aksi kritis agar sistem menyiapkan kartu persetujuan di sini.
               </Card>
             ) : (
@@ -665,26 +697,26 @@ function AIAssistantContent() {
 
                     {a.financial_impact && Object.keys(a.financial_impact).length > 0 && (
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-                        <div className="bg-white/80 rounded-lg p-2.5 border border-[#e3e8e0]">
-                          <span className="text-[10px] text-[#637064] block">Pendapatan</span>
+                        <div className="bg-white/80 rounded-lg p-2.5 border border-[#DCE8D3]">
+                          <span className="text-[10px] text-[#354F58] block">Pendapatan</span>
                           <span className="font-bold">
                             {formatRupiah(a.financial_impact.gross_revenue)}
                           </span>
                         </div>
-                        <div className="bg-white/80 rounded-lg p-2.5 border border-[#e3e8e0]">
-                          <span className="text-[10px] text-[#637064] block">Biaya</span>
+                        <div className="bg-white/80 rounded-lg p-2.5 border border-[#DCE8D3]">
+                          <span className="text-[10px] text-[#354F58] block">Biaya</span>
                           <span className="font-bold">
                             {formatRupiah(a.financial_impact.total_costs)}
                           </span>
                         </div>
-                        <div className="bg-white/80 rounded-lg p-2.5 border border-[#e3e8e0]">
-                          <span className="text-[10px] text-[#637064] block">Laba Bersih</span>
+                        <div className="bg-white/80 rounded-lg p-2.5 border border-[#DCE8D3]">
+                          <span className="text-[10px] text-[#354F58] block">Laba Bersih</span>
                           <span className="font-bold text-forest">
                             {formatRupiah(a.financial_impact.net_profit)}
                           </span>
                         </div>
-                        <div className="bg-white/80 rounded-lg p-2.5 border border-[#e3e8e0]">
-                          <span className="text-[10px] text-[#637064] block">Margin</span>
+                        <div className="bg-white/80 rounded-lg p-2.5 border border-[#DCE8D3]">
+                          <span className="text-[10px] text-[#354F58] block">Margin</span>
                           <span className="font-bold text-forest">
                             {a.financial_impact.profit_margin_pct}%
                           </span>
@@ -724,7 +756,7 @@ function AIAssistantContent() {
                     )}
 
                     {a.verification_result && (
-                      <div className="text-[11px] bg-white/85 border border-[#dce3d9] rounded-xl p-3 font-mono text-forest overflow-x-auto">
+                      <div className="text-[11px] bg-white/85 border border-[#DCE8D3] rounded-xl p-3 font-mono text-forest overflow-x-auto">
                         <strong>Verifikasi Pasca-Eksekusi:</strong>{" "}
                         {JSON.stringify(a.verification_result)}
                       </div>
@@ -747,12 +779,12 @@ function AIAssistantContent() {
               {logs.length} langkah
             </Badge>
           </div>
-          <p className="text-[11px] text-[#5d6b5e]">
+          <p className="text-[11px] text-[#354F58]">
             Menampilkan pemanggilan tool nyata ke backend FastAPI beserta input/output JSON asli.
           </p>
 
           {logs.length === 0 ? (
-            <div className="text-xs text-[#758476] bg-white/50 border border-dashed border-[#cfd7cc] rounded-xl p-6 text-center">
+            <div className="text-xs text-[#405B65] bg-white/50 border border-dashed border-[#C0D6B6] rounded-xl p-6 text-center">
               Kirim pertanyaan ke PANGANKU AI untuk melihat analisis dan sumber data yang digunakan.
             </div>
           ) : (
@@ -787,9 +819,9 @@ function AIAssistantContent() {
                         <div className="font-semibold text-charcoal leading-snug">
                           {log.step_order}. {log.step_name}
                         </div>
-                        <div className="flex items-center gap-2 mt-1 text-[10px] text-[#637064]">
+                        <div className="flex items-center gap-2 mt-1 text-[10px] text-[#354F58]">
                           {log.tool_name && (
-                            <span className="font-mono bg-white px-1.5 py-0.5 rounded border border-[#e3e8e0]">
+                            <span className="font-mono bg-white px-1.5 py-0.5 rounded border border-[#DCE8D3]">
                               {log.tool_name}
                             </span>
                           )}
@@ -799,22 +831,22 @@ function AIAssistantContent() {
                         </div>
                       </div>
                       {expanded ? (
-                        <ChevronDown className="w-3.5 h-3.5 text-[#758476] shrink-0" />
+                        <ChevronDown className="w-3.5 h-3.5 text-[#405B65] shrink-0" />
                       ) : (
-                        <ChevronRight className="w-3.5 h-3.5 text-[#758476] shrink-0" />
+                        <ChevronRight className="w-3.5 h-3.5 text-[#405B65] shrink-0" />
                       )}
                     </button>
 
                     {expanded && (
-                      <div className="mt-2.5 pt-2 border-t border-[#dce3d9] space-y-2">
+                      <div className="mt-2.5 pt-2 border-t border-[#DCE8D3] space-y-2">
                         <div>
-                          <div className="text-[10px] font-bold text-[#5d6b5e]">INPUT:</div>
+                          <div className="text-[10px] font-bold text-[#354F58]">INPUT:</div>
                           <pre className="text-[10px] font-mono bg-white p-2 rounded-lg border overflow-x-auto max-h-28">
                             {JSON.stringify(log.tool_input, null, 2)}
                           </pre>
                         </div>
                         <div>
-                          <div className="text-[10px] font-bold text-[#5d6b5e]">OUTPUT:</div>
+                          <div className="text-[10px] font-bold text-[#354F58]">OUTPUT:</div>
                           <pre className="text-[10px] font-mono bg-white p-2 rounded-lg border overflow-x-auto max-h-40">
                             {JSON.stringify(log.tool_output, null, 2)}
                           </pre>

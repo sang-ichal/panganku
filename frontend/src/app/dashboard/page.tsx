@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
@@ -29,6 +29,7 @@ import {
 import { AppShell } from "@/components/layout/app-shell";
 import { Badge, Button, Card, Skeleton } from "@/components/ui/primitives";
 import { apiRequest } from "@/lib/api";
+import { getGeolocationErrorMessage, getGeolocationSupportError } from "@/lib/geolocation";
 import { useAuthStore } from "@/stores/auth-store";
 import {
   DATA_TYPE_LABELS,
@@ -77,10 +78,36 @@ function FarmerDashboard({ data }: { data: any }) {
   const qc = useQueryClient();
   const [gpsLoading, setGpsLoading] = useState(false);
   const [gpsTracking, setGpsTracking] = useState(false);
+  const [gpsMessage, setGpsMessage] = useState<string | null>(null);
+  const [devicePosition, setDevicePosition] = useState<{
+    latitude: number;
+    longitude: number;
+    accuracy: number;
+    updatedAt: number;
+  } | null>(null);
+  const latestDevicePosition = useRef<{
+    latitude: number;
+    longitude: number;
+  } | null>(null);
   const gpsWatchId = useRef<number | null>(null);
   const gpsUpdateInFlight = useRef(false);
-  const lastGpsSentAt = useRef(0);
+  const lastWeatherRefreshAt = useRef(0);
+  const lastWeatherAttemptAt = useRef(0);
   const gpsStartNotified = useRef(false);
+  const gpsErrorNotified = useRef(false);
+
+  const refreshWeatherForPosition = useCallback(
+    async (position: { latitude: number; longitude: number }) => {
+      const result: any = await apiRequest(
+        `/farms/weather?lat=${position.latitude}&lon=${position.longitude}`
+      );
+      qc.setQueryData(["dashboard-summary"], (current: any) =>
+        current ? { ...current, weather: result.weather } : current
+      );
+      lastWeatherRefreshAt.current = Date.now();
+    },
+    [qc]
+  );
 
   useEffect(
     () => () => {
@@ -91,62 +118,112 @@ function FarmerDashboard({ data }: { data: any }) {
     []
   );
 
+  useEffect(() => {
+    if (!gpsTracking) return;
+    const intervalId = window.setInterval(async () => {
+      const position = latestDevicePosition.current;
+      if (!position || gpsUpdateInFlight.current) return;
+      gpsUpdateInFlight.current = true;
+      lastWeatherAttemptAt.current = Date.now();
+      try {
+        await refreshWeatherForPosition(position);
+        setGpsMessage(null);
+      } catch (err: any) {
+        const message = err?.message || "Gagal memperbarui referensi cuaca BMKG.";
+        setGpsMessage(`GPS tetap aktif; ${message}`);
+      } finally {
+        gpsUpdateInFlight.current = false;
+      }
+    }, 5 * 60_000);
+    return () => window.clearInterval(intervalId);
+  }, [gpsTracking, refreshWeatherForPosition]);
+
   const handleToggleGps = () => {
     if (gpsTracking) {
       if (gpsWatchId.current !== null) navigator.geolocation.clearWatch(gpsWatchId.current);
       gpsWatchId.current = null;
       gpsStartNotified.current = false;
+      setGpsLoading(false);
       setGpsTracking(false);
-      toast.success("Pelacakan GPS dihentikan. Lokasi terakhir tetap tersimpan.");
+      setGpsMessage("Pelacakan perangkat dihentikan. Koordinat lahan tersimpan tidak berubah.");
+      toast.success("Pelacakan GPS dihentikan. Koordinat lahan tidak diubah.");
       return;
     }
-    if (typeof navigator === "undefined" || !navigator.geolocation) {
-      toast.error("Browser Anda tidak mendukung deteksi GPS.");
+    const supportError = getGeolocationSupportError();
+    if (supportError) {
+      setGpsMessage(supportError);
+      toast.error(supportError);
       return;
     }
+    lastWeatherRefreshAt.current = 0;
+    lastWeatherAttemptAt.current = 0;
+    gpsErrorNotified.current = false;
     setGpsLoading(true);
-    gpsWatchId.current = navigator.geolocation.watchPosition(
+    setGpsTracking(true);
+    setGpsMessage("Meminta izin dan mencari lokasi dari perangkat ini...");
+    try {
+      gpsWatchId.current = navigator.geolocation.watchPosition(
       async (pos) => {
-        if (gpsUpdateInFlight.current || Date.now() - lastGpsSentAt.current < 15_000) return;
+        const position = {
+          latitude: pos.coords.latitude,
+          longitude: pos.coords.longitude,
+          accuracy: pos.coords.accuracy,
+          updatedAt: pos.timestamp,
+        };
+        latestDevicePosition.current = position;
+        setDevicePosition(position);
+        const now = Date.now();
+        if (
+          gpsUpdateInFlight.current ||
+          now - lastWeatherRefreshAt.current < 5 * 60_000 ||
+          now - lastWeatherAttemptAt.current < 30_000
+        ) {
+          setGpsLoading(false);
+          return;
+        }
         gpsUpdateInFlight.current = true;
-        lastGpsSentAt.current = Date.now();
+        lastWeatherAttemptAt.current = now;
         try {
-          const { latitude, longitude } = pos.coords;
-          const res: any = await apiRequest("/farms/gps", {
-            method: "POST",
-            body: JSON.stringify({ latitude, longitude }),
-          });
+          await refreshWeatherForPosition(position);
           if (!gpsStartNotified.current) {
-            toast.success(`GPS aktif untuk ${res.weather?.location || "lokasi lahan"}; posisi diperbarui otomatis.`);
+            toast.success("GPS perangkat aktif. Cuaca mengacu pada prakiraan BMKG terdekat.");
             gpsStartNotified.current = true;
           }
-          qc.invalidateQueries({ queryKey: ["dashboard-summary"] });
-        } catch (err: any) {
-          toast.error(err?.message || "Gagal memperbarui lokasi GPS.");
-          if (gpsWatchId.current !== null) navigator.geolocation.clearWatch(gpsWatchId.current);
-          gpsWatchId.current = null;
-          setGpsTracking(false);
-          gpsStartNotified.current = false;
-        } finally {
           setGpsLoading(false);
+          setGpsMessage(null);
+        } catch (err: any) {
+          const message = err?.message || "Gagal memperbarui referensi cuaca BMKG.";
+          toast.error(message);
+          setGpsLoading(false);
+          setGpsMessage(`Lokasi perangkat terbaca, tetapi ${message}`);
+        } finally {
           gpsUpdateInFlight.current = false;
         }
       },
       (error) => {
+        const message = getGeolocationErrorMessage(error);
+        setGpsMessage(message);
         setGpsLoading(false);
-        if (gpsWatchId.current !== null) navigator.geolocation.clearWatch(gpsWatchId.current);
-        gpsWatchId.current = null;
-        setGpsTracking(false);
-        gpsStartNotified.current = false;
-        toast.error(
-          error.code === error.PERMISSION_DENIED
-            ? "Izin lokasi GPS ditolak. Izinkan akses lokasi di browser Anda."
-            : "Gagal membaca lokasi GPS. Pastikan layanan lokasi perangkat aktif."
-        );
+        if (error.code === error.PERMISSION_DENIED) {
+          if (gpsWatchId.current !== null) navigator.geolocation.clearWatch(gpsWatchId.current);
+          gpsWatchId.current = null;
+          setGpsTracking(false);
+          gpsStartNotified.current = false;
+          toast.error(message);
+        } else if (!gpsErrorNotified.current) {
+          gpsErrorNotified.current = true;
+          toast.error(message);
+        }
       },
-      { enableHighAccuracy: true, maximumAge: 10_000, timeout: 20_000 }
-    );
-    setGpsTracking(true);
+      { enableHighAccuracy: true, maximumAge: 0, timeout: 60_000 }
+      );
+    } catch (err: any) {
+      setGpsLoading(false);
+      setGpsTracking(false);
+      const message = err?.message || "Browser gagal memulai pelacakan lokasi.";
+      setGpsMessage(message);
+      toast.error(message);
+    }
   };
 
   const kpis = data.kpis;
@@ -199,7 +276,7 @@ function FarmerDashboard({ data }: { data: any }) {
   const weatherBadge = DATA_TYPE_LABELS[data.weather?.data_type || "SAMPLE"];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 dashboard-card-surfaces">
       {/* Pending Approval Alert */}
       {data.pending_approvals_count > 0 && (
         <Card className="p-4 bg-amber-50 border-amber-200 flex flex-wrap items-center justify-between gap-3">
@@ -223,8 +300,10 @@ function FarmerDashboard({ data }: { data: any }) {
           return (
             <Link key={c.label} href={c.href}>
               <Card
-                className={`p-5 h-full transition hover:border-agro/60 hover:-translate-y-0.5 ${
-                  c.highlight ? "bg-forest text-white border-forest-700" : ""
+                className={`p-5 h-full transition hover:-translate-y-0.5 ${
+                  c.highlight
+                    ? "liquid-glass-dark text-white hover:border-limefresh/60"
+                    : "hover:border-white/95"
                 }`}
               >
                 <div className="flex items-start justify-between">
@@ -239,23 +318,27 @@ function FarmerDashboard({ data }: { data: any }) {
                   </div>
                   <ArrowUpRight
                     className={`w-4 h-4 ${
-                      c.highlight ? "text-white/60" : "text-[#8a988a]"
+                      c.highlight ? "text-white/60" : "text-[#49636B]"
                     }`}
                   />
                 </div>
                 <div
                   className={`text-xs font-medium mt-3 ${
-                    c.highlight ? "text-white/75" : "text-[#5d6b5e]"
+                    c.highlight ? "text-white/75" : "text-[#354F58]"
                   }`}
                 >
                   {c.label}
                 </div>
-                <div className="text-2xl font-extrabold tabular-nums mt-0.5 tracking-tight">
+                <div
+                  className={`text-2xl font-extrabold tabular-nums mt-0.5 tracking-tight ${
+                    c.highlight ? "text-limefresh" : "text-charcoal"
+                  }`}
+                >
                   {c.value}
                 </div>
                 <div
                   className={`text-[11px] mt-1 ${
-                    c.highlight ? "text-white/65" : "text-[#758476]"
+                    c.highlight ? "text-white/65" : "text-[#405B65]"
                   }`}
                 >
                   {c.desc}
@@ -274,7 +357,7 @@ function FarmerDashboard({ data }: { data: any }) {
               <h2 className="text-sm font-bold text-charcoal">
                 Perbandingan Biaya vs Pendapatan per Proyek
               </h2>
-              <p className="text-xs text-[#5d6b5e]">
+              <p className="text-xs text-[#354F58]">
                 Dihitung langsung dari catatan biaya operasional dan proyeksi panen.
               </p>
             </div>
@@ -285,18 +368,18 @@ function FarmerDashboard({ data }: { data: any }) {
           <div className="h-64">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={data.finance_chart || []}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e9ede7" />
-                <XAxis dataKey="name" tick={{ fontSize: 12, fill: "#4c5b4e" }} />
+                <CartesianGrid strokeDasharray="3 3" stroke="#DCE8D3" />
+                <XAxis dataKey="name" tick={{ fontSize: 12, fill: "#204654" }} />
                 <YAxis
-                  tick={{ fontSize: 11, fill: "#637064" }}
+                  tick={{ fontSize: 11, fill: "#49636B" }}
                   tickFormatter={(v) => `${Math.round(v / 1_000_000)}jt`}
                 />
                 <Tooltip
                   formatter={(value: any) => formatRupiah(Number(value))}
-                  contentStyle={{ borderRadius: 12, borderColor: "#dce3d9", fontSize: 12 }}
+                  contentStyle={{ borderRadius: 12, borderColor: "#DCE8D3", fontSize: 12 }}
                 />
-                <Bar dataKey="biaya" name="Biaya Operasional" fill="#A8C96A" radius={[6, 6, 0, 0]} />
-                <Bar dataKey="pendapatan" name="Estimasi Pendapatan" fill="#174B35" radius={[6, 6, 0, 0]} />
+                <Bar dataKey="biaya" name="Biaya Operasional" fill="#A9E0F1" radius={[6, 6, 0, 0]} />
+                <Bar dataKey="pendapatan" name="Estimasi Pendapatan" fill="#204654" radius={[6, 6, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -311,19 +394,19 @@ function FarmerDashboard({ data }: { data: any }) {
               </div>
               <Badge className={weatherBadge.className}>{weatherBadge.label}</Badge>
             </div>
-            <div className="text-xs text-[#5d6b5e] mt-1">{data.weather?.location}</div>
+            <div className="text-xs text-[#354F58] mt-1">{data.weather?.location}</div>
             <div className="flex items-end gap-3 mt-4">
               <div className="text-4xl font-extrabold text-forest tabular-nums">
                 {data.weather?.temperature_c}°C
               </div>
-              <div className="text-xs text-[#5d6b5e] pb-1">
+              <div className="text-xs text-[#354F58] pb-1">
                 Kelembapan {data.weather?.humidity_pct}%
               </div>
             </div>
             <div className="text-xs font-semibold text-charcoal mt-2">
               {data.weather?.condition}
             </div>
-            <p className="text-xs text-[#4f5e50] leading-relaxed mt-2 bg-white/60 p-3 rounded-xl border border-white/80">
+            <p className="text-xs text-[#2F4A54] leading-relaxed mt-2 bg-white/60 p-3 rounded-xl border border-white/80">
               {data.weather?.advisory}
             </p>
             <Button
@@ -331,23 +414,49 @@ function FarmerDashboard({ data }: { data: any }) {
               size="sm"
               className="w-full mt-3"
               onClick={handleToggleGps}
-              disabled={gpsLoading && !gpsTracking}
             >
               <LocateFixed className="w-3.5 h-3.5 text-forest" />
               {gpsLoading
-                ? "Mendeteksi GPS..."
+                ? "Mencari lokasi perangkat..."
                 : gpsTracking
-                ? "Hentikan Pelacakan GPS"
-                : "Aktifkan Pelacakan GPS Real-Time"}
+                ? "Hentikan Pelacakan Perangkat"
+                : "Aktifkan GPS Perangkat"}
             </Button>
-          </div>
-          <div className="mt-3 pt-2.5 border-t border-[#e0e6dd] space-y-0.5 text-[10px] text-[#6a796b]">
-            {data.weather?.latitude && data.weather?.longitude && (
-              <div className="font-mono">
-                GPS: {Number(data.weather.latitude).toFixed(4)}, {Number(data.weather.longitude).toFixed(4)}
+            <p className="text-[10px] text-[#354F58] mt-2">
+              Izinkan lokasi untuk situs ini dan biarkan halaman terbuka. GPS hanya dipakai sementara; koordinat lahan tersimpan tidak diubah.
+            </p>
+            {devicePosition && (
+              <div className="text-[10px] text-forest font-mono mt-2">
+                {gpsTracking ? "Posisi perangkat" : "Posisi terakhir"}:{" "}
+                {devicePosition.latitude.toFixed(5)}, {devicePosition.longitude.toFixed(5)}
+                {" • "}akurasi ±{Math.round(devicePosition.accuracy)} m
+                {" • "}fix {new Date(devicePosition.updatedAt).toLocaleTimeString("id-ID")}
               </div>
             )}
-            <div className="truncate">{data.weather?.source}</div>
+            {gpsMessage && (
+              <p className="text-[10px] text-amber-800 bg-amber-50/80 rounded-lg p-2 mt-2">
+                {gpsMessage}
+              </p>
+            )}
+          </div>
+          <div className="mt-3 pt-2.5 border-t border-[#DCE8D3] space-y-0.5 text-[10px] text-[#3E5B65]">
+            {devicePosition ? (
+              <div className="font-mono">
+                GPS perangkat: {devicePosition.latitude.toFixed(4)}, {devicePosition.longitude.toFixed(4)}
+              </div>
+            ) : data.weather?.latitude && data.weather?.longitude ? (
+              <div className="font-mono">
+                Koordinat lahan tersimpan (bukan posisi live): {Number(data.weather.latitude).toFixed(4)}, {Number(data.weather.longitude).toFixed(4)}
+              </div>
+            ) : null}
+            <div className="truncate">
+              Cuaca: {data.weather?.source}; referensi terdekat ±{data.weather?.distance_to_station_km} km.
+            </div>
+            <div>
+              Prakiraan wilayah, bukan pengukuran sensor langsung di lahan.
+              {data.weather?.retrieved_at &&
+                ` Diperbarui ${new Date(data.weather.retrieved_at).toLocaleTimeString("id-ID")}.`}
+            </div>
           </div>
         </Card>
       </div>
@@ -368,12 +477,12 @@ function FarmerDashboard({ data }: { data: any }) {
                 <Link
                   key={p.id}
                   href={`/cultivation/detail?id=${p.id}`}
-                  className="block p-3.5 rounded-xl border border-[#e6ebe4] hover:border-agro/50 transition"
+                  className="block p-3.5 rounded-xl border border-[#DCE8D3] hover:border-agro/50 transition"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <div className="text-sm font-bold text-charcoal truncate">{p.name}</div>
-                      <div className="text-xs text-[#5d6b5e] mt-0.5">
+                      <div className="text-xs text-[#354F58] mt-0.5">
                         {p.area_hectares} ha • Est. Panen {formatDateID(p.estimated_harvest_date)}
                       </div>
                     </div>
@@ -409,14 +518,14 @@ function FarmerDashboard({ data }: { data: any }) {
               return (
                 <div
                   key={po.id}
-                  className="p-3.5 rounded-xl border border-[#e6ebe4] flex items-center justify-between gap-3"
+                  className="p-3.5 rounded-xl border border-[#DCE8D3] flex items-center justify-between gap-3"
                 >
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
                       <span className="font-mono text-xs font-bold text-forest">{po.po_number}</span>
                       <Badge className={st.className}>{st.label}</Badge>
                     </div>
-                    <div className="text-xs text-[#5d6b5e] mt-1 truncate">
+                    <div className="text-xs text-[#354F58] mt-1 truncate">
                       {po.commodity} • {po.quantity_kg} kg @ {formatRupiah(po.offered_price_per_kg)}/kg
                     </div>
                   </div>
@@ -443,7 +552,7 @@ function FarmerDashboard({ data }: { data: any }) {
 function BuyerDashboard({ data }: { data: any }) {
   const k = data.kpis;
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 dashboard-card-surfaces">
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {[
           { label: "Total PO Dibuat", value: k.total_po, icon: ClipboardList },
@@ -457,7 +566,7 @@ function BuyerDashboard({ data }: { data: any }) {
               <div className="w-9 h-9 rounded-xl bg-forest-50 text-forest flex items-center justify-center">
                 <Icon className="w-5 h-5" />
               </div>
-              <div className="text-xs text-[#5d6b5e] mt-3">{item.label}</div>
+              <div className="text-xs text-[#354F58] mt-3">{item.label}</div>
               <div className="text-2xl font-extrabold text-charcoal tabular-nums mt-0.5">
                 {item.value}
               </div>
@@ -477,10 +586,10 @@ function BuyerDashboard({ data }: { data: any }) {
           {(data.recent_pos || []).map((po: any) => {
             const st = PO_STATUS_STYLES[po.status] || { label: po.status_label, className: "bg-slate-100" };
             return (
-              <div key={po.id} className="p-3.5 rounded-xl border border-[#e6ebe4] flex flex-wrap items-center justify-between gap-2">
+              <div key={po.id} className="p-3.5 rounded-xl border border-[#DCE8D3] flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <div className="font-mono text-xs font-bold text-forest">{po.po_number}</div>
-                  <div className="text-xs text-[#5d6b5e] mt-0.5">
+                  <div className="text-xs text-[#354F58] mt-0.5">
                     {po.commodity} • {po.quantity_kg} kg @ {formatRupiah(po.offered_price_per_kg)}/kg
                   </div>
                 </div>

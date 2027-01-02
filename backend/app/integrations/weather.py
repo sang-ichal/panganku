@@ -142,7 +142,7 @@ def fetch_weather_for_location(
                     "rainfall_risk": risk,
                     "advisory": advisory,
                     "forecast": forecast_preview[:6],
-                    "source": f"BMKG API Publik Real-Time (ADM4: {point['adm4']})",
+                    "source": f"Prakiraan BMKG API Publik (ADM4: {point['adm4']})",
                     "data_type": "LIVE",
                     "retrieved_at": now_iso,
                 }

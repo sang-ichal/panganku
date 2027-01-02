@@ -58,16 +58,33 @@ export default function RegisterPage() {
   return (
     <div className="min-h-screen bg-warmbg flex items-center justify-center p-4">
       <Card className="w-full max-w-lg p-7">
-        <Link href="/" className="inline-flex items-center gap-2.5 mb-5">
-          <Image src="/panganku-mark.svg" alt="PANGANKU" width={36} height={36} className="rounded-xl" />
-          <span className="font-extrabold text-lg text-forest tracking-tight">
-            PANGANKU
-          </span>
-        </Link>
-        <h1 className="text-xl font-bold text-charcoal">Daftar Akun Baru</h1>
-        <p className="text-xs text-[#5d6b5e] mt-1">
-          Pilih peran Anda untuk pengalaman manajemen bisnis pertanian yang sesuai.
-        </p>
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <Link href="/" className="inline-flex items-center gap-2.5 mb-4">
+              <Image
+                src="/panganku-main-symbol.png"
+                alt="PANGANKU"
+                width={36}
+                height={36}
+                className="rounded-lg bg-forest-800 p-1"
+              />
+              <span className="font-extrabold text-lg text-forest tracking-tight">
+                PANGANKU
+              </span>
+            </Link>
+            <h1 className="text-xl font-bold text-charcoal">Daftar Akun Baru</h1>
+            <p className="text-xs text-[#354F58] mt-1">
+              Pilih peran Anda untuk pengalaman manajemen bisnis pertanian yang sesuai.
+            </p>
+          </div>
+          <Image
+            src="/panganku-mascot.png"
+            alt="Maskot PANGANKU"
+            width={88}
+            height={88}
+            className="hidden sm:block w-20 h-20 object-contain shrink-0 drop-shadow-sm"
+          />
+        </div>
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 mt-5">
           <div>
@@ -125,7 +142,7 @@ export default function RegisterPage() {
           </Button>
         </form>
 
-        <p className="text-xs text-center text-[#5d6b5e] mt-5">
+        <p className="text-xs text-center text-[#354F58] mt-5">
           Sudah punya akun?{" "}
           <Link href="/login" className="text-forest font-semibold hover:underline">
             Masuk di sini

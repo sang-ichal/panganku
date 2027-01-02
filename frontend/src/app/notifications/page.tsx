@@ -82,9 +82,9 @@ export default function NotificationsPage() {
                         {n.category}
                       </Badge>
                     </div>
-                    <p className="text-xs text-[#4c5b4e] mt-1 leading-relaxed whitespace-pre-line">{n.message}</p>
+                    <p className="text-xs text-[#2B4650] mt-1 leading-relaxed whitespace-pre-line">{n.message}</p>
                     <div className="flex items-center justify-between mt-3">
-                      <span className="text-[11px] text-[#758476]">
+                      <span className="text-[11px] text-[#405B65]">
                         {formatDateID(n.created_at)}
                       </span>
                       <div className="flex gap-2">

@@ -116,25 +116,25 @@ export default function SettingsPage() {
             </div>
             <div className="space-y-2 text-xs">
               <div className="flex justify-between">
-                <span className="text-[#5d6b5e]">Database</span>
+                <span className="text-[#354F58]">Database</span>
                 <span className="font-semibold">
                   {health?.database_connected ? "Terhubung" : "Terputus"}
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-[#5d6b5e]">Mesin AI Agent</span>
+                <span className="text-[#354F58]">Mesin AI Agent</span>
                 <span className="font-semibold font-mono">
                   {health?.integrations?.ai_engine_mode || "-"}
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-[#5d6b5e]">Adapter Cuaca</span>
+                <span className="text-[#354F58]">Adapter Cuaca</span>
                 <span className="font-semibold">
                   {health?.integrations?.weather_adapter || "-"}
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-[#5d6b5e]">Adapter Harga Pasar</span>
+                <span className="text-[#354F58]">Adapter Harga Pasar</span>
                 <span className="font-semibold">
                   {health?.integrations?.market_price_adapter || "-"}
                 </span>
@@ -146,7 +146,7 @@ export default function SettingsPage() {
             <h2 className="text-sm font-bold text-charcoal flex items-center gap-2">
               <ShieldCheck className="w-4 h-4 text-amber-700" /> Kontrol Mode Demo Juri
             </h2>
-            <p className="text-xs text-[#5d6b5e] leading-relaxed">
+            <p className="text-xs text-[#354F58] leading-relaxed">
               Beralih cepat antara peran Petani dan Pembeli, atau reset seluruh data demo
               agar skenario pengujian dapat diulang secara deterministik.
             </p>

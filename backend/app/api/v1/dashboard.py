@@ -213,30 +213,57 @@ def update_farmer_gps(
     current_user: User = Depends(require_roles("FARMER", "ADMIN")),
     db: Session = Depends(get_db),
 ):
-    farms = db.query(Farm).filter(Farm.farmer_id == current_user.id).all()
-    if not farms:
+    farm = (
+        db.query(Farm)
+        .filter(Farm.farmer_id == current_user.id)
+        .order_by(Farm.created_at.asc())
+        .first()
+    )
+    if not farm:
         raise HTTPException(
             status_code=409,
             detail="Tambahkan data lahan terlebih dahulu sebelum mengaktifkan pelacakan GPS.",
         )
-    for f in farms:
-        f.latitude = payload.latitude
-        f.longitude = payload.longitude
-        if payload.location_label:
-            f.location_label = payload.location_label
-    db.commit()
     weather = fetch_weather_for_location(
-        payload.location_label or (farms[0].location_label if farms else "Lokasi GPS Petani"),
-        farms[0].city or "Bogor" if farms else "Bogor",
+        payload.location_label or farm.location_label,
+        farm.city or "Bogor",
         lat=payload.latitude,
         lon=payload.longitude,
     )
     return {
-        "updated_farms": len(farms),
+        "updated_farms": 0,
+        "location_saved": False,
         "latitude": payload.latitude,
         "longitude": payload.longitude,
         "weather": weather,
     }
+
+
+@router.get("/farms/weather")
+def get_weather_for_device_location(
+    lat: float = Query(..., ge=-90, le=90),
+    lon: float = Query(..., ge=-180, le=180),
+    current_user: User = Depends(require_roles("FARMER", "ADMIN")),
+    db: Session = Depends(get_db),
+):
+    farm = (
+        db.query(Farm)
+        .filter(Farm.farmer_id == current_user.id)
+        .order_by(Farm.created_at.asc())
+        .first()
+    )
+    if not farm:
+        raise HTTPException(
+            status_code=409,
+            detail="Tambahkan data lahan terlebih dahulu untuk melihat referensi cuaca.",
+        )
+    weather = fetch_weather_for_location(
+        farm.location_label,
+        farm.city or "Bogor",
+        lat=lat,
+        lon=lon,
+    )
+    return {"weather": weather, "latitude": lat, "longitude": lon}
 
 
 @router.get("/farms")

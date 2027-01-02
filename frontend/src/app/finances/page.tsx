@@ -20,7 +20,7 @@ import {
 import { apiRequest } from "@/lib/api";
 import { formatDateID, formatRupiah } from "@/lib/utils";
 
-const PIE_COLORS = ["#174B35", "#2E8B57", "#A8C96A", "#4A7C59", "#8FB339", "#C5D86D", "#5E7361"];
+const PIE_COLORS = ["#204654", "#A9E0F1", "#CAFFA6", "#2D6A7F", "#6BBCD6", "#9CE86F", "#477A8D"];
 
 const CATEGORIES = [
   { key: "SEEDS", label: "Benih & Bibit" },
@@ -164,7 +164,7 @@ export default function FinancesPage() {
                   className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold border transition ${
                     tab === t.key
                       ? "bg-forest text-white border-forest"
-                      : "bg-white text-charcoal border-[#d6ddd3] hover:bg-mutedbg/60"
+                      : "bg-white text-charcoal border-[#C9DCBE] hover:bg-mutedbg/60"
                   }`}
                 >
                   <Icon className="w-3.5 h-3.5" />
@@ -196,36 +196,36 @@ export default function FinancesPage() {
           <div className="space-y-5">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               <Card className="p-5">
-                <div className="text-xs text-[#637064]">Total Biaya Operasional</div>
+                <div className="text-xs text-[#354F58]">Total Biaya Operasional</div>
                 <div className="text-2xl font-extrabold text-charcoal tabular-nums mt-1">
                   {formatRupiah(projection.total_costs)}
                 </div>
-                <div className="text-[11px] text-[#758476] mt-1">
+                <div className="text-[11px] text-[#405B65] mt-1">
                   {projection.cost_item_count} transaksi tercatat
                 </div>
               </Card>
               <Card className="p-5">
-                <div className="text-xs text-[#637064] flex items-center">
+                <div className="text-xs text-[#354F58] flex items-center">
                   Harga Impas (Break-even)
                   <TooltipInfo text="Harga jual minimum per kg yang diperlukan untuk menutup seluruh biaya produksi." />
                 </div>
                 <div className="text-2xl font-extrabold text-charcoal tabular-nums mt-1">
                   {formatRupiah(projection.break_even_price)}/kg
                 </div>
-                <div className="text-[11px] text-[#758476] mt-1">
+                <div className="text-[11px] text-[#405B65] mt-1">
                   Untuk target {projection.expected_yield_kg} kg
                 </div>
               </Card>
               <Card className="p-5">
-                <div className="text-xs text-[#637064]">Estimasi Pendapatan Kotor</div>
+                <div className="text-xs text-[#354F58]">Estimasi Pendapatan Kotor</div>
                 <div className="text-2xl font-extrabold text-charcoal tabular-nums mt-1">
                   {formatRupiah(projection.gross_revenue)}
                 </div>
-                <div className="text-[11px] text-[#758476] mt-1">
+                <div className="text-[11px] text-[#405B65] mt-1">
                   @ {formatRupiah(projection.selling_price_per_kg)}/kg
                 </div>
               </Card>
-              <Card className="p-5 bg-forest text-white border-forest-700">
+              <Card className="p-5 liquid-glass-dark text-white">
                 <div className="text-xs text-white/75 flex items-center">
                   Estimasi Keuntungan Bersih
                   <TooltipInfo text="Perkiraan pendapatan kotor setelah dikurangi seluruh biaya operasional." />
@@ -306,10 +306,10 @@ export default function FinancesPage() {
         {/* Costs Table Tab */}
         {tab === "COSTS" && (
           <Card className="overflow-hidden">
-            <div className="p-5 border-b border-[#e8ece5] flex items-center justify-between">
+            <div className="p-5 border-b border-[#DCE8D3] flex items-center justify-between">
               <div>
                 <h3 className="text-sm font-bold">Daftar Pengeluaran Tercatat</h3>
-                <p className="text-xs text-[#5d6b5e]">
+                <p className="text-xs text-[#354F58]">
                   Total: <strong className="text-forest">{formatRupiah(costList?.total_amount)}</strong> ({costList?.count || 0} item)
                 </p>
               </div>
@@ -319,7 +319,7 @@ export default function FinancesPage() {
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="bg-warmbg text-[#5d6b5e] border-b border-[#e3e8e0]">
+                <thead className="bg-warmbg text-[#354F58] border-b border-[#DCE8D3]">
                   <tr>
                     <th className="py-3 px-5 font-semibold">Tanggal</th>
                     <th className="py-3 px-5 font-semibold">Kategori</th>
@@ -328,7 +328,7 @@ export default function FinancesPage() {
                     <th className="py-3 px-5 font-semibold text-right">Aksi</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#edf0ea]">
+                <tbody className="divide-y divide-[#E8F0E1]">
                   {(costList?.items || []).map((c: any) => (
                     <tr key={c.id} className="hover:bg-warmbg/60">
                       <td className="py-3 px-5 whitespace-nowrap">{formatDateID(c.expense_date)}</td>
@@ -367,7 +367,7 @@ export default function FinancesPage() {
                   <h3 className="text-sm font-bold text-charcoal">
                     Simulator Skenario Bisnis
                   </h3>
-                  <p className="text-xs text-[#5d6b5e]">
+                  <p className="text-xs text-[#354F58]">
                     Geser nilai untuk melihat dampak instan ke keuntungan & harga impas.
                   </p>
                 </div>
@@ -425,7 +425,7 @@ export default function FinancesPage() {
               </div>
             </Card>
 
-            <Card className="lg:col-span-6 p-6 bg-forest text-white border-forest-700 space-y-4">
+            <Card className="lg:col-span-6 p-6 liquid-glass-dark text-white space-y-4">
               <div className="flex items-center justify-between">
                 <h3 className="text-sm font-bold">Hasil Kalkulasi Deterministik Backend</h3>
                 <Badge className="bg-limefresh text-forest-800 border-limefresh">

@@ -8,7 +8,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { toast } from "sonner";
-import { ArrowRight, ShieldCheck, Store, UserCheck } from "lucide-react";
+import { ArrowLeft, ArrowRight, ShieldCheck, Store, UserCheck } from "lucide-react";
 import { apiRequest } from "@/lib/api";
 import { useAuthStore } from "@/stores/auth-store";
 import type { User } from "@/types";
@@ -66,15 +66,35 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-warmbg flex items-center justify-center p-4">
+    <div className="min-h-screen bg-warmbg flex flex-col items-center justify-center gap-5 p-4">
       <div className="w-full max-w-4xl grid grid-cols-1 md:grid-cols-12 gap-6 items-stretch">
         {/* Left: Mulai Demo Panel */}
-        <Card className="md:col-span-6 p-7 bg-forest text-white border-forest-700 flex flex-col justify-between">
+        <Card className="md:col-span-6 p-7 liquid-glass-dark text-white flex flex-col justify-between animate-liquid-content">
           <div>
-            <Link href="/" className="inline-flex items-center gap-2.5 mb-6">
-              <Image src="/panganku-mark.svg" alt="PANGANKU" width={36} height={36} className="rounded-xl" />
-              <span className="font-extrabold text-lg tracking-tight">PANGANKU</span>
-            </Link>
+            <div className="flex items-start justify-between gap-3 mb-4">
+              <Link href="/" className="inline-flex items-center gap-2.5">
+                <Image
+                  src="/panganku-main-symbol.png"
+                  alt="PANGANKU"
+                  width={40}
+                  height={40}
+                  className="h-10 w-10 object-contain"
+                />
+              </Link>
+              <div className="relative shrink-0 -mt-1">
+                <span
+                  aria-hidden="true"
+                  className="absolute inset-1 rounded-full bg-limefresh/25 blur-sm"
+                />
+                <Image
+                  src="/panganku-mascot-reading.png"
+                  alt="Maskot PANGANKU sedang membaca"
+                  width={84}
+                  height={84}
+                  className="relative w-20 h-20 object-contain drop-shadow-md"
+                />
+              </div>
+            </div>
             <div className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-[11px] font-semibold text-limefresh-300 mb-3">
               <ShieldCheck className="w-3.5 h-3.5" /> Mode Evaluasi & Demo Instan
             </div>
@@ -91,7 +111,7 @@ export default function LoginPage() {
               <button
                 onClick={() => handleDemoLogin("FARMER")}
                 disabled={demoLoading !== null}
-                className="w-full text-left rounded-xl bg-limefresh text-forest-800 p-4 hover:bg-limefresh-300 transition flex items-center justify-between gap-3 disabled:opacity-60"
+                className="w-full text-left rounded-2xl liquid-btn-primary text-forest-800 p-4 flex items-center justify-between gap-3 disabled:opacity-60"
               >
                 <div className="flex items-center gap-3">
                   <UserCheck className="w-5 h-5 shrink-0" />
@@ -110,7 +130,7 @@ export default function LoginPage() {
               <button
                 onClick={() => handleDemoLogin("BUYER")}
                 disabled={demoLoading !== null}
-                className="w-full text-left rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white p-4 transition flex items-center justify-between gap-3 disabled:opacity-60"
+                className="w-full text-left rounded-2xl bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/25 text-white p-4 transition-all duration-200 hover:-translate-y-[1px] active:scale-[0.98] flex items-center justify-between gap-3 disabled:opacity-60"
               >
                 <div className="flex items-center gap-3">
                   <Store className="w-5 h-5 shrink-0 text-limefresh" />
@@ -136,7 +156,7 @@ export default function LoginPage() {
         {/* Right: Standard Login Form */}
         <Card className="md:col-span-6 p-7 flex flex-col justify-center">
           <h2 className="text-xl font-bold text-charcoal">Masuk ke Akun Anda</h2>
-          <p className="text-xs text-[#5d6b5e] mt-1">
+          <p className="text-xs text-[#354F58] mt-1">
             Gunakan email dan kata sandi terdaftar untuk melanjutkan.
           </p>
 
@@ -173,7 +193,7 @@ export default function LoginPage() {
             </Button>
           </form>
 
-          <p className="text-xs text-center text-[#5d6b5e] mt-6">
+          <p className="text-xs text-center text-[#354F58] mt-6">
             Belum memiliki akun?{" "}
             <Link href="/register" className="text-forest font-semibold hover:underline">
               Daftar di sini
@@ -181,6 +201,13 @@ export default function LoginPage() {
           </p>
         </Card>
       </div>
+
+      <Link href="/">
+        <Button variant="outline" size="sm">
+          <ArrowLeft className="w-3.5 h-3.5" />
+          Kembali ke Halaman Utama
+        </Button>
+      </Link>
     </div>
   );
 }
